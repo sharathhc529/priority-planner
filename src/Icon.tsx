@@ -5,7 +5,7 @@ const PATHS = {
   stored: <path d="M3 6.5h13V15H3zM3 6.5l1.5-3h10l1.5 3" />,
   done: <><circle cx="9.5" cy="9.5" r="7" /><path d="M6.5 9.8l2.1 2.1 4-4.4" /></>,
   grip: <path d="M7 5h.01M12 5h.01M7 9.5h.01M12 9.5h.01M7 14h.01M12 14h.01" strokeWidth="2.4" />,
-  bell: <path d="M5 13.5V9a4.5 4.5 0 019 0v4.5l1.2 1H3.8zM8 16.5h3" />,
+  gear: <path d="M3 6.5h7M14 6.5h2.5M3 13h2.5M9.5 13h7M12 4.5a2 2 0 100 4 2 2 0 000-4zM7.5 11a2 2 0 100 4 2 2 0 000-4z" />,
   chart: <path d="M3 3h13v13H3zM9.5 3v13M3 9.5h13" />,
   news: <path d="M3 4h10.5v11H4.5A1.5 1.5 0 013 13.5zM13.5 7.5H16v6a1.5 1.5 0 01-1.5 1.5h-1M5.5 7h5.5M5.5 9.8h5.5M5.5 12.5h3" />,
   plus: <path d="M9.5 4v11M4 9.5h11" />,

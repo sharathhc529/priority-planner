@@ -9,5 +9,18 @@ service cloud.firestore {
         && request.auth.token.email == 'YOUR_EMAIL' && request.auth.token.email_verified;
       allow delete: if false;
     }
+    // Guests leave a name and email once. Nobody can read, change or erase these from the app.
+    match /guests/{id} {
+      allow create: if id.matches('^[0-9a-f-]{36}$')
+        && request.resource.data.keys().hasAll(['name', 'email', 'at'])
+        && request.resource.data.keys().hasOnly(['name', 'email', 'at', 'city', 'country'])
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 80
+        && request.resource.data.email is string && request.resource.data.email.size() <= 120
+        && request.resource.data.email.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$')
+        && request.resource.data.get('city', '') is string && request.resource.data.get('city', '').size() <= 80
+        && request.resource.data.get('country', '') is string && request.resource.data.get('country', '').size() <= 80
+        && request.resource.data.at == request.time;
+      allow read, update, delete: if false;
+    }
   }
 }
