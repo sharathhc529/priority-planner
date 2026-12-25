@@ -1,6 +1,6 @@
 /**
  * Receives feedback from the app and emails it to the owner, always in one Gmail thread.
- * Runs as the owner. Its only permission is to send email. See SETUP.md.
+ * News.gs finds headlines. Runs as the owner, with permission only to send email and to read public web pages. See SETUP.md.
  */
 const OWNER = 'YOUR_EMAIL';
 const SUBJECT = 'Priority Planner feedback';
@@ -9,6 +9,7 @@ const DAILY_LIMIT = 40;
 function doPost(e) {
   try {
     const data = JSON.parse((e && e.postData && e.postData.contents || '').slice(0, 10000));
+    if (data.kind === 'news') return ContentService.createTextOutput(JSON.stringify(news(data))).setMimeType(ContentService.MimeType.JSON);
     // "website" is hidden from people. Only bots fill it in.
     if (data.website) return answer(true);
     const message = clean(data.message, 2000);
@@ -17,7 +18,7 @@ function doPost(e) {
     const lock = LockService.getScriptLock();
     lock.waitLock(15000);
     try {
-      if (!underLimit()) return answer(false, 'busy');
+      if (!underLimit('count', DAILY_LIMIT)) return answer(false, 'busy');
       send(message, clean(data.name, 80).replace(/\n/g, ' '), /^[^@<>,;:"()]+@[^@<>,;:"()]+\.[^@<>,;:"()]+$/.test(from) ? from : '', clean(data.version, 20).replace(/\n/g, ' '), clean(data.device, 40).replace(/\n/g, ' '));
     } finally { lock.releaseLock(); }
     return answer(true);
@@ -51,17 +52,17 @@ function send(message, name, from, version, device) {
   store.setProperty('thread', sent.threadId);
 }
 
-function underLimit() {
+function underLimit(name, limit) {
   const store = PropertiesService.getScriptProperties();
   const today = Utilities.formatDate(new Date(), 'Asia/Kolkata', 'yyyy-MM-dd');
-  const parts = (store.getProperty('count') || '').split(' ');
+  const parts = (store.getProperty(name) || '').split(' ');
   const n = parts[0] === today ? Number(parts[1]) : 0;
-  if (n >= DAILY_LIMIT) return false;
-  store.setProperty('count', today + ' ' + (n + 1));
+  if (n >= limit) return false;
+  store.setProperty(name, today + ' ' + (n + 1));
   return true;
 }
 function clean(v, max) { return String(v == null ? '' : v).replace(/\r/g, '').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim().slice(0, max); }
 function answer(ok, why) { return ContentService.createTextOutput(JSON.stringify({ ok: ok, why: why || '' })).setMimeType(ContentService.MimeType.JSON); }
 
 /** Run this once from the editor to give permission. It sends a first message. */
-function start() { send('Feedback from the app will arrive in this thread.', 'Priority Planner', '', '', ''); }
+function start() { UrlFetchApp.fetch('https://news.google.com/rss'); send('Feedback from the app will arrive in this thread.', 'Priority Planner', '', '', ''); }

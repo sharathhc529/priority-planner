@@ -1,5 +1,6 @@
 /** Newest first. Add an entry whenever the version in package.json changes. */
 export const CHANGES: [string, string[]][] = [
+  ['2.3.0', ['News for where you live: use your location or type your city', 'Add up to 5 of your own channels to each news section', 'Send feedback from the app']],
   ['2.2.0', ['Every new task gets its own picture and a few words, with no repeats for 300 tasks', 'News tab: 5 Bengaluru, 5 India and 5 world stories']],
   ['2.1.1', ['Closing the file picker no longer closes Your data', 'Paused tasks come first in Doing, with a clearer Resume button']],
   ['2.1.0', ['Tells you when a new version is out, and updates with one tap']],
