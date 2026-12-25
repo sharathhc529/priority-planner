@@ -27,6 +27,11 @@ header p{font-size:13px;color:var(--mute);margin-top:3px}
 .add{width:44px;height:44px;border-radius:22px;background:var(--ink);color:var(--bg);display:flex;align-items:center;justify-content:center;gap:8px;flex:none;font-weight:600}
 .add span{display:none}
 
+.bell{width:44px;height:44px;margin-left:auto;border-radius:22px;border:1px solid var(--line);background:#fff;color:var(--mute);display:flex;align-items:center;justify-content:center;flex:none}
+.bell.on{color:var(--green);border-color:var(--green);background:var(--pale)}
+.stack{display:flex;flex-direction:column;gap:16px}
+.pick input[type=checkbox]{min-height:0}
+
 .card{background:#fff;border:1px solid var(--line);border-radius:12px}
 .hero{padding:18px;border-radius:16px}
 .hero p{color:var(--mute);margin-top:7px}
@@ -43,7 +48,7 @@ header p{font-size:13px;color:var(--mute);margin-top:3px}
 .left{align-self:flex-start;text-align:left}
 .list{display:flex;flex-direction:column;gap:8px}
 .line{display:flex;align-items:center;gap:11px;padding:11px 13px;min-height:50px}
-.line time{font:600 13px var(--display);width:44px;flex:none}
+.line time{font:600 13px var(--display);width:64px;flex:none}
 .line>small{flex:none}
 .title{text-align:left;font-weight:500;align-self:stretch}
 .title small,.line .grow small{display:block;margin-top:3px}
@@ -71,7 +76,37 @@ input[type=checkbox]{width:20px;height:20px;min-height:0;padding:0;margin:0;acce
 .pickable{cursor:pointer}.pickable:has(:checked){border-color:var(--green);background:var(--pale)}
 .danger{background:var(--rust);border-color:var(--rust);color:#fff}
 .split,.cols{display:grid;gap:18px}
-.event{display:grid;grid-template-columns:1fr 124px;gap:8px}.event .btn,.event small{grid-column:1/-1}
+.event{display:grid;grid-template-columns:1fr 148px;gap:8px}.event .btn,.event small,.event .tick{grid-column:1/-1}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.field{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:46px;padding:0 12px 0 14px;border:1px solid var(--line);border-radius:11px;background:#fff;font-size:16px}
+.field .icon,.faint{color:#767C73}
+.tick{display:flex;align-items:center;gap:11px;min-height:44px;font-weight:500;cursor:pointer}
+
+.grip{width:32px;height:44px;margin:-8px -8px -8px -10px;display:flex;align-items:center;justify-content:center;color:#A5A198;flex:none;cursor:grab;touch-action:none}
+.grip+.check{margin-left:-6px}
+.sorting{user-select:none;-webkit-user-select:none}.sorting .row-wrap:not(.held){transition:transform .16s}
+.held{position:relative;z-index:1}.held .card{border-color:var(--green);box-shadow:0 8px 22px rgb(26 29 26/.16)}.held .grip{cursor:grabbing;color:var(--green)}
+
+.matrix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.axis{font-size:13px;font-weight:600;color:var(--mute);text-align:center}
+.quad{border-radius:14px;padding:12px 9px 10px;min-height:170px;display:flex;flex-direction:column;gap:7px;border:2px solid transparent;background:var(--sand)}
+.quad h2{font-size:15px;display:flex;justify-content:space-between;gap:6px;padding:0 3px}.quad>p{font-size:12px;color:var(--soft);padding:0 3px}.quad>p.empty{padding:8px 3px}
+.quad small{color:inherit}
+.quad.do{background:#F3DDD3}.quad.plan{background:#D9E6DC}.quad.quick{background:#F3EACB}
+.quad.over{border-color:var(--green)}
+.chip-task{display:flex;align-items:center;padding:8px 4px 8px 10px;min-height:46px;font-size:13px}.chip-task .title{align-self:center}.chip-task .title small{color:var(--mute)}.chip-task .title small.warn{color:var(--rust)}
+.chip-task .grip{margin:-8px -2px -8px 0}
+.lifted{position:relative;z-index:4;box-shadow:0 8px 22px rgb(26 29 26/.2);border-color:var(--green)}.quad:has(.lifted){position:relative;z-index:3}
+
+.clock{display:flex;flex-direction:column;align-items:center;gap:14px}
+.reading{display:flex;align-items:center;gap:4px;font:700 44px/1 var(--display);font-variant-numeric:tabular-nums}
+.reading>button{min-width:74px;height:64px;border-radius:12px;color:var(--mute)}.reading>[aria-pressed=true]{background:var(--pale);color:var(--deep)}
+.reading .seg{flex-direction:column;gap:4px;margin-left:10px}.reading .seg button{min-height:32px;width:50px;border-radius:8px}
+.clock svg{width:min(264px,72vw);touch-action:none;cursor:pointer;border-radius:50%}
+.face{fill:#fff;stroke:var(--line)}.hand{stroke:var(--green);stroke-width:2}.knob{fill:var(--green)}
+.clock text{font:600 15px var(--display);fill:var(--ink);text-anchor:middle;dominant-baseline:central;pointer-events:none}.clock text.on{fill:#fff}
+.clock .row{width:100%;margin:0}
+@media(prefers-reduced-motion:reduce){.row-wrap{transition:none!important}}
 
 .run{background:var(--deep);color:var(--bg);border-radius:18px;padding:22px 20px 20px}
 .state{font-size:13px;font-weight:600;color:var(--mint);margin-bottom:7px}
@@ -110,7 +145,7 @@ dialog::backdrop{background:rgb(35 35 32/.6)}
 @media(min-width:900px){
   .shell{display:grid;grid-template-columns:228px 1fr}
   .shell main{margin:0;padding:30px 34px 60px;width:100%;max-width:1180px;gap:22px}
-  .shell main:not(:has(.cols))>*{max-width:680px;width:100%}
+  .shell main:not(:has(.cols,.matrix))>*{max-width:680px;width:100%}
   nav{position:sticky;top:0;height:100dvh;flex-direction:column;gap:3px;padding:30px 18px;border:0;border-right:1px solid var(--line)}
   nav a{flex:none;height:44px;flex-direction:row;justify-content:flex-start;gap:11px;padding:0 12px;border-radius:9px;font-size:14px}
   nav a[aria-current],nav a:hover{background:var(--sand)}
@@ -120,8 +155,8 @@ dialog::backdrop{background:rgb(35 35 32/.6)}
   .wide{display:block}.title small.wide{display:block}.phone{display:none}
   .add{width:auto;padding:0 20px;border-radius:10px}.add span{display:inline}
   .split{grid-template-columns:1.1fr 1fr;gap:24px;align-items:start}
-  .cols{grid-template-columns:repeat(3,1fr)}
-  .cols .time b{font-size:34px}
+  .cols{grid-template-columns:1fr 1fr}
+  .matrix{gap:14px}.quad{padding:16px;min-height:250px}.quad h2{font-size:18px}.chip-task{font-size:14px}
   dialog{margin:auto;border-radius:20px}
   .toasts{bottom:28px}
 }

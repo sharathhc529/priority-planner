@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
+import { getAuth, GoogleAuthProvider, onAuthStateChanged, reauthenticateWithPopup, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { collection, doc, initializeFirestore, onSnapshot, persistentLocalCache, persistentMultipleTabManager, writeBatch } from 'firebase/firestore';
 import type { Item, Store } from '../types';
 import { readLocal } from './local';
@@ -23,6 +23,17 @@ export const watchUser = (cb: (u: User | null) => void) => onAuthStateChanged(au
 // Always asks which account, so the right one is used on every device.
 export const signIn = () => signInWithPopup(auth, new GoogleAuthProvider().setCustomParameters({ prompt: 'select_account' }));
 export const leave = () => signOut(auth);
+
+/** Asks for a calendar of the app's own. It can't see or change any other calendar. */
+export async function calendarAccess() {
+  const user = auth.currentUser!;
+  const google = new GoogleAuthProvider();
+  google.addScope('https://www.googleapis.com/auth/calendar.app.created');
+  google.setCustomParameters({ login_hint: user.email ?? '' });
+  const token = GoogleAuthProvider.credentialFromResult(await reauthenticateWithPopup(user, google))?.accessToken;
+  if (!token) throw new Error('Google gave no access');
+  return token;
+}
 
 const MOVED = 'now.movedToCloud';
 

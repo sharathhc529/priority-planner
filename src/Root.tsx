@@ -25,7 +25,7 @@ function CloudRoot() {
   }, []);
   const uid = user?.uid;
   const store = useMemo(() => (cloud && uid ? cloud.cloudStore(uid) : null), [cloud, uid]);
-  if (cloud && user && store) return <App key={uid} store={store} name={user.displayName ?? 'You'} onLeave={cloud.leave} />;
+  if (cloud && user && store) return <App key={uid} store={store} name={user.displayName ?? 'You'} onLeave={cloud.leave} askCalendar={cloud.calendarAccess} />;
   return (
     <main className="gate">
       <h1>Priority Planner</h1>

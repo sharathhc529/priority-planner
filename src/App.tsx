@@ -1,21 +1,27 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { Item, Store, Task } from './types';
-import { BLOCK, isTask, MAX_PRIORITY, stopRun, views } from './logic';
+import type { Item, Quad, Store, Task } from './types';
+import { between, BLOCK, isTask, MAX_PRIORITY, stopRun, views } from './logic';
+import { useAlerts, type Alerts } from './alerts';
+import { useCalendar, type Calendar } from './calendar';
 import { isSample } from './sample';
 import { Icon } from './Icon';
 import { NowScreen } from './screens/Now';
 import { PriorityScreen } from './screens/Priority';
 import { DoingScreen } from './screens/Doing';
 import { StoredScreen } from './screens/Stored';
+import { ChartScreen } from './screens/Chart';
 import { DoneScreen } from './screens/Done';
 import { TaskForm } from './screens/TaskForm';
 import { CapSheet } from './screens/CapSheet';
+import { AlertSheet } from './screens/AlertSheet';
 import { DataSheet } from './screens/DataSheet';
 
-const TABS = [['now', 'Now'], ['priority', 'Priority'], ['doing', 'Doing'], ['stored', 'Stored'], ['done', 'Done']] as const;
+const TABS = [['now', 'Now'], ['priority', 'Priority'], ['doing', 'Doing'], ['chart', 'Chart'], ['stored', 'Stored'], ['done', 'Done']] as const;
 export type Tab = (typeof TABS)[number][0];
 export type Actions = ReturnType<typeof useActions>;
 type Form = { task?: Task; dest?: 'priority' | 'stored' } | null;
+
+const NONE: Item[] = [];
 
 const readTab = (): Tab => TABS.find(([t]) => `#${t}` === location.hash)?.[0] ?? 'now';
 
@@ -39,17 +45,25 @@ function useActions(items: Item[], store: Store, go: (t: Tab) => void) {
     form, setForm, asking, setAsking, toast, setToast, put,
     /** Every route into Priority comes through here, so the limit of three always holds. */
     save(t: Task) {
+      const was = items.find((i) => i.id === t.id);
+      if (was && isTask(was) && was.status !== t.status) t = { ...t, pos: null };
       if (t.status === 'priority' && full(t)) return setAsking(t);
       put(t);
       setToast({ text: t.status === 'priority' ? 'In Priority' : 'Safe in Stored' });
     },
     swap(t: Task, out: Task) {
-      put({ ...stopRun(out, Date.now()), status: 'stored' }, t);
+      put({ ...stopRun(out, Date.now()), status: 'stored', pos: null }, t);
       setAsking(null);
       setToast({ text: `“${out.title}” moved to Stored` });
     },
-    keepThree(t: Task) { put({ ...t, status: 'stored' }); setAsking(null); setToast({ text: 'Safe in Stored' }); },
-    toStored(t: Task) { change('Moved to Stored', t, { ...stopRun(t, Date.now()), status: 'stored' }); },
+    /** Saves only the new place, so an item's age and edits stay as they were. */
+    move(id: string, before: Task | null, after: Task | null) {
+      const t = items.find((i) => i.id === id);
+      if (t) store.put([{ ...t, pos: between(before, after) }]);
+    },
+    setQuad(t: Task, quad: Quad) { store.put([{ ...t, quad }]); },
+    keepThree(t: Task) { put({ ...t, status: 'stored', pos: null }); setAsking(null); setToast({ text: 'Safe in Stored' }); },
+    toStored(t: Task) { change('Moved to Stored', t, { ...stopRun(t, Date.now()), status: 'stored', pos: null }); },
     done(t: Task) { change('Done', t, { ...stopRun(t, Date.now()), status: 'done', doneAt: Date.now() }); },
     remove(i: Item) { change('Deleted', i, { ...(isTask(i) ? stopRun(i, Date.now()) : i), deletedAt: Date.now() }); },
     /** Bulk delete. Undo brings back exactly these. */
@@ -59,7 +73,7 @@ function useActions(items: Item[], store: Store, go: (t: Tab) => void) {
     },
     restore(i: Item) {
       if (!isTask(i)) return put({ ...i, deletedAt: null });
-      put({ ...i, deletedAt: null, doneAt: null, status: 'stored' });
+      put({ ...i, deletedAt: null, doneAt: null, status: 'stored', pos: null });
       setToast({ text: 'Back in Stored' });
     },
     undo() {
@@ -81,11 +95,12 @@ function useActions(items: Item[], store: Store, go: (t: Tab) => void) {
   };
 }
 
-export function App({ store, name, onLeave, demo }: { store: Store; name?: string; onLeave?: () => void; demo?: boolean }) {
+export function App({ store, name, onLeave, demo, askCalendar }: { store: Store; name?: string; onLeave?: () => void; demo?: boolean; askCalendar?: () => Promise<string> }) {
   const [items, setItems] = useState<Item[] | null>(null);
   const [error, setError] = useState('');
   const [tab, setTab] = useState<Tab>(readTab);
   const [data, setData] = useState(false);
+  const [bell, setBell] = useState(false);
   const [now, setNow] = useState(Date.now());
 
   useEffect(() => store.subscribe(setItems, setError), [store]);
@@ -98,6 +113,8 @@ export function App({ store, name, onLeave, demo }: { store: Store; name?: strin
 
   const v = useMemo(() => views(items ?? [], now), [items, now]);
   const a = useActions(items ?? [], store, go);
+  const cal = useCalendar(items ?? NONE, store, askCalendar);
+  const al = useAlerts(items ?? NONE, now, demo);
   const live = Boolean(v.running);
   useEffect(() => {
     const tick = () => setNow(Date.now());
@@ -108,7 +125,7 @@ export function App({ store, name, onLeave, demo }: { store: Store; name?: strin
   }, [live, items]);
 
   if (!items) return <main className="gate"><h1>Priority Planner</h1><p>{error || 'Opening your tasks…'}</p></main>;
-  const p = { v, now, a, go };
+  const p = { v, now, a, go, cal, al, openBell: () => setBell(true) };
   const samples = items.filter((i) => isSample(i) && !i.deletedAt);
   const clearSample = () => a.put(...samples.map((i) => ({ ...(isTask(i) ? { ...i, run: null } : i), deletedAt: Date.now() })));
 
@@ -126,15 +143,18 @@ export function App({ store, name, onLeave, demo }: { store: Store; name?: strin
       </nav>
       <main>
         {error && <p className="note warn" role="alert">{error}</p>}
+        {(cal.error || (cal.waiting > 0 && !cal.ready())) && <div className="note demo"><span className={cal.error ? 'warn' : ''}>{cal.error || `${cal.waiting} change${cal.waiting > 1 ? 's' : ''} waiting for Google Calendar.`}</span><button className="link" onClick={cal.connect}>{cal.error ? 'Try again' : 'Update'}</button></div>}
         {demo && samples.length > 0 && <div className="note demo"><span>Sample tasks, to try it out.</span><button className="link" onClick={clearSample}>Clear them</button></div>}
         {tab === 'now' && <NowScreen {...p} />}
         {tab === 'priority' && <PriorityScreen {...p} />}
         {tab === 'doing' && <DoingScreen {...p} />}
+        {tab === 'chart' && <ChartScreen {...p} />}
         {tab === 'done' && <DoneScreen {...p} />}
         {tab === 'stored' && <StoredScreen {...p} openData={() => setData(true)} />}
       </main>
-      {a.form && <TaskForm key={a.form.task?.id ?? 'new'} {...a.form} a={a} full={v.priority.length >= MAX_PRIORITY} />}
+      {a.form && <TaskForm key={a.form.task?.id ?? 'new'} {...a.form} a={a} cal={cal} now={now} full={v.priority.length >= MAX_PRIORITY} />}
       {a.asking && <CapSheet task={a.asking} v={v} now={now} a={a} />}
+      {bell && <AlertSheet al={al} close={() => setBell(false)} calendar={cal.available} />}
       {data && <DataSheet items={items} a={a} close={() => setData(false)} cloud={store.mode === 'cloud'} onLeave={onLeave} demo={demo} />}
       <div className="toasts" role="status">
         {a.toast && <div className="toast"><span>{a.toast.text}</span>{a.toast.undo && <button onClick={a.undo}>Undo</button>}</div>}
@@ -143,4 +163,4 @@ export function App({ store, name, onLeave, demo }: { store: Store; name?: strin
   );
 }
 
-export type ScreenProps = { v: ReturnType<typeof views>; now: number; a: Actions; go: (t: Tab) => void };
+export type ScreenProps = { v: ReturnType<typeof views>; now: number; a: Actions; go: (t: Tab) => void; cal: Calendar; al: Alerts; openBell: () => void };

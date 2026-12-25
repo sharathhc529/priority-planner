@@ -3,6 +3,7 @@ import type { ScreenProps } from '../App';
 import type { Kind } from '../types';
 import { age, dueText, MAX_PRIORITY } from '../logic';
 import { Icon } from '../Icon';
+import { Sortable } from '../Sortable';
 
 export const KINDS: [Kind, string, string][] = [['idea', 'Idea', 'Ideas'], ['reminder', 'Reminder', 'Reminders'], ['someday', 'Someday', 'Someday']];
 
@@ -20,16 +21,15 @@ export function StoredScreen({ v, now, a, openData }: ScreenProps & { openData: 
       <button aria-pressed={!kind} onClick={() => setKind(null)}>All</button>
       {KINDS.map(([k, , many]) => <button key={k} aria-pressed={kind === k} onClick={() => setKind(k)}>{many}</button>)}
     </div>
-    <div className="list">
-      {shown.map((t) => (
-        <div className="card line" key={t.id}>
+    <Sortable items={shown} onMove={a.move} render={(t, handle) => (
+        <div className="card line">
+          {handle}
           <button className="title grow" onClick={() => a.setForm({ task: t })}>{t.title}
             <small>{KINDS.find(([k]) => k === t.kind)?.[1]}, {age(t.updatedAt, now)}{t.due && `, ${dueText(t.due, now).toLowerCase()}`}</small></button>
           <button className="btn square small" aria-label={`Move to Priority: ${t.title}`} onClick={() => a.save({ ...t, status: 'priority' })}><Icon name="up" /></button>
         </div>
-      ))}
-      {!shown.length && <p className="empty">{v.stored.length ? 'Nothing matches.' : 'Nothing parked. Anything that is not for today can wait here.'}</p>}
-    </div>
+      )} />
+    {!shown.length && <p className="empty">{v.stored.length ? 'Nothing matches.' : 'Nothing parked. Anything that is not for today can wait here.'}</p>}
     {v.priority.length >= MAX_PRIORITY && <p className="note">Priority is full, so moving one up will ask which of the three steps aside.</p>}
     <button className="link left phone" onClick={openData}>Backup and deleted tasks</button>
   </>;

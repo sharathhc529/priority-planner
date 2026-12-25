@@ -1,0 +1,98 @@
+import { useEffect, useRef, useState } from 'react';
+import type { Item } from './types';
+import { clock, isEvent } from './logic';
+
+const MIN = 60_000, LATE = 5 * MIN;
+const PREF = 'now.alerts', SENT = 'now.alertsSent';
+export interface Alert { key: string; at: number; title: string; body: string }
+
+/** Everything worth a knock: a finished block, and a warning before and at each deadline or meeting. */
+export function alertsFor(items: Item[]): Alert[] {
+  const out: Alert[] = [];
+  for (const i of items) {
+    if (i.deletedAt) continue;
+    const meeting = isEvent(i);
+    if (!meeting) {
+      if (i.status === 'done') continue;
+      if (i.run) out.push({ key: `run:${i.id}:${i.run.startedAt}:${i.run.minutes}`, at: i.run.startedAt + i.run.minutes * MIN, title: 'Block finished', body: i.title });
+    }
+    const at = meeting ? i.at : i.due;
+    if (!at) continue;
+    const lead = meeting ? 10 : 30, early = at - lead * MIN;
+    // Skipped when it was set with less time than that to go.
+    if (early > i.updatedAt) out.push({ key: `early:${i.id}:${at}`, at: early, title: `${meeting ? 'Starts' : 'Due'} in ${lead} min`, body: `${i.title}, ${clock(at)}` });
+    out.push({ key: `now:${i.id}:${at}`, at, title: meeting ? 'Starting now' : 'Due now', body: i.title });
+  }
+  return out;
+}
+export const dueNow = (alerts: Alert[], sent: string[], now: number) => alerts.filter((a) => a.at <= now && now - a.at < LATE && !sent.includes(a.key));
+
+let audio: AudioContext | null = null;
+/** Browsers allow sound only after a tap, so any tap readies it. */
+const wake = () => { try { audio ??= new AudioContext(); if (audio.state === 'suspended') void audio.resume(); } catch { /* no sound here */ } };
+
+/** Three knocks on wood, made on the spot. Returns false if the browser won't play sound yet. */
+export function knock() {
+  wake();
+  if (!audio || audio.state !== 'running') return false;
+  const ac = audio;
+  [0, 0.17, 0.42].forEach((wait, n) => {
+    const t = ac.currentTime + 0.03 + wait, loud = n === 2 ? 1 : 0.8;
+    // The body of the knock: a low thump that drops in pitch.
+    const body = ac.createOscillator(), bodyGain = ac.createGain();
+    body.frequency.setValueAtTime(210, t); body.frequency.exponentialRampToValueAtTime(95, t + 0.07);
+    bodyGain.gain.setValueAtTime(0.0001, t); bodyGain.gain.exponentialRampToValueAtTime(0.9 * loud, t + 0.004); bodyGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
+    body.connect(bodyGain).connect(ac.destination); body.start(t); body.stop(t + 0.15);
+    // The knuckle: a very short burst of filtered noise.
+    const buf = ac.createBuffer(1, Math.ceil(ac.sampleRate * 0.03), ac.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3;
+    const hit = ac.createBufferSource(), band = ac.createBiquadFilter(), hitGain = ac.createGain();
+    hit.buffer = buf; band.type = 'bandpass'; band.frequency.value = 1100; band.Q.value = 0.9; hitGain.gain.value = 0.7 * loud;
+    hit.connect(band).connect(hitGain).connect(ac.destination); hit.start(t);
+  });
+  return true;
+}
+
+async function show(title: string, body: string, tag: string, silent: boolean) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  const options = { body, tag, silent, icon: './icon-192.png' };
+  // Android shows notifications only through the service worker.
+  const worker = await navigator.serviceWorker?.getRegistration();
+  if (worker) await worker.showNotification(title, options); else new Notification(title, options);
+}
+
+export type Alerts = ReturnType<typeof useAlerts>;
+export function useAlerts(items: Item[], now: number, demo?: boolean) {
+  const [pref, setPref] = useState<{ on: boolean; sound: boolean }>(() => { try { return { on: false, sound: true, ...JSON.parse(localStorage.getItem(PREF) ?? '{}') }; } catch { return { on: false, sound: true }; } });
+  const can = !demo && 'Notification' in window;
+  const [permission, setPermission] = useState(can ? Notification.permission : 'denied');
+  const sent = useRef<string[]>([]);
+  const save = (p: typeof pref) => { setPref(p); try { localStorage.setItem(PREF, JSON.stringify(p)); } catch { /* lasts until reload */ } };
+
+  useEffect(() => { addEventListener('pointerdown', wake); return () => removeEventListener('pointerdown', wake); }, []);
+  useEffect(() => {
+    if (!pref.on) return;
+    // Shared between tabs, so two open tabs don't both knock.
+    try { sent.current = JSON.parse(localStorage.getItem(SENT) ?? '[]'); } catch { /* keep what we have */ }
+    const due = dueNow(alertsFor(items), sent.current, now);
+    if (!due.length) return;
+    sent.current = [...sent.current, ...due.map((a) => a.key)].slice(-200);
+    try { localStorage.setItem(SENT, JSON.stringify(sent.current)); } catch { /* fine for this tab */ }
+    const heard = pref.sound && knock();
+    // Our knock replaces the system sound when it could be played.
+    due.forEach((a) => void show(a.title, a.body, a.key, heard || !pref.sound).catch(() => {}));
+  }, [items, now, pref]);
+
+  return {
+    ...pref, can, permission,
+    async toggle() {
+      if (pref.on) return save({ ...pref, on: false });
+      if (can && Notification.permission === 'default') setPermission(await Notification.requestPermission());
+      else if (can) setPermission(Notification.permission);
+      save({ ...pref, on: true });
+      if (pref.sound) knock();
+    },
+    toggleSound() { save({ ...pref, sound: !pref.sound }); if (!pref.sound) knock(); },
+    test() { const heard = pref.sound && knock(); void show('Knock, knock', 'Reminders will look like this.', 'test', heard || !pref.sound).catch(() => {}); },
+  };
+}
