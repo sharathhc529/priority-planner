@@ -59,7 +59,7 @@ The form in the app posts to a Google Apps Script that emails the owner, always 
 
 1. Raise `version` in `package.json`, and in `README.md`.
 2. Add an entry at the top of `src/changes.ts`.
-3. Push to `main`. Open copies of the app notice within about 15 minutes and offer to update.
+3. Push a branch and squash-merge its pull request into `main`, so GitHub signs the commit. Keep **Settings > Emails > Keep my email addresses private** on, or the merge shows your address. Open copies of the app notice within about 15 minutes and offer to update.
 
 A push without a new version number goes live quietly.
 
