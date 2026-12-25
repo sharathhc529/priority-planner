@@ -6,11 +6,13 @@ import type { ScreenProps } from '../App';
 import { about, clock, dueText, dur, heading, minutesLeft, MAX_PRIORITY, newEvent, suggest } from '../logic';
 import { Icon } from '../Icon';
 import { Running } from './Doing';
+import { Progress } from '../Progress';
 import { Check } from './Priority';
 
 export function NowScreen({ v, now, a, go, cal, al, openBell }: ScreenProps) {
   const [skip, setSkip] = useState(0);
-  const s = suggest(v.priority, v.events, now, skip);
+  // Paused tasks already have Resume under Doing, so Next up offers something else.
+  const s = suggest(v.priority.filter((t) => !v.paused.includes(t)), v.events, now, skip);
   const until = s.next && s.gap !== null ? `${dur(Math.max(1, s.gap))} until ${s.next.title}. ` : 'Nothing fixed ahead today. ';
   return <>
     <header>
@@ -25,7 +27,7 @@ export function NowScreen({ v, now, a, go, cal, al, openBell }: ScreenProps) {
           <h3>Doing <small>{v.running ? '1 running' : 'Paused'}</small></h3>
           <div className="list">
             {v.running && <Running t={v.running} now={now} a={a} />}
-            {v.paused.map((t) => <div className="card line" key={t.id}><Icon name="pause" /><span className="grow">{t.title}</span><small>{t.blocks.length} block{t.blocks.length > 1 && 's'}</small>
+            {v.paused.map((t) => <div className="card line" key={t.id}><Icon name="pause" /><span className="grow">{t.title}<Progress t={t} now={now} /></span><small>{t.blocks.length} block{t.blocks.length > 1 && 's'}</small>
               <button className="btn small" aria-label={`Resume ${t.title}`} onClick={() => a.start(t)}>Resume</button></div>)}
           </div>
         </section>}
@@ -39,7 +41,7 @@ export function NowScreen({ v, now, a, go, cal, al, openBell }: ScreenProps) {
               {s.count > 1 && <button className="btn square" aria-label="Pick a different task" onClick={() => setSkip(skip + 1)}><Icon name="swap" /></button>}
             </div>
           </section>
-        ) : !v.running && (
+        ) : !v.priority.length && (
           <section className="card hero">
             <h2>Nothing in Priority</h2>
             <p>{v.stored.length ? 'Pull one up from Stored, or add something new.' : 'Add the first small thing you want to get done.'}</p>
@@ -70,7 +72,7 @@ export function NowScreen({ v, now, a, go, cal, al, openBell }: ScreenProps) {
             <div className="card line">
               {handle}<Check t={t} a={a} strong={t.id === s.task?.id} />
               <button className="title grow" onClick={() => a.setForm({ task: t })}>{t.title}
-                <small className={`wide ${t.due ? 'warn' : ''}`}>{t.due ? dueText(t.due, now) : about(t)}</small></button>
+                <small className={`wide ${t.due ? 'warn' : ''}`}>{t.due ? dueText(t.due, now) : about(t)}</small><Progress t={t} now={now} /></button>
               <small className="phone">{dur(minutesLeft(t))}</small>
             </div>
           )} />

@@ -1,6 +1,7 @@
 import type { Actions, ScreenProps } from '../App';
 import type { Task } from '../types';
 import { dur, minutesDone } from '../logic';
+import { Progress } from '../Progress';
 import { Icon } from '../Icon';
 
 export function Running({ t, now, a }: { t: Task; now: number; a: Actions }) {
@@ -16,6 +17,7 @@ export function Running({ t, now, a }: { t: Task; now: number; a: Actions }) {
         <button className="btn pale grow" onClick={() => a.stop(t)}>Stop here</button>
         <button className="btn line-btn grow" onClick={() => a.more(t)}>Another 15</button>
       </div>
+      <div className="whole"><span>Whole task</span><Progress t={t} now={now} /></div>
       <button className="btn line-btn full" onClick={() => a.done(t)}>Task is done</button>
     </section>
   );
@@ -34,7 +36,7 @@ export function DoingScreen({ v, now, a, go }: ScreenProps) {
     {v.paused.length > 0 && <section>
       <h3>Paused</h3>
       <div className="list">{v.paused.map((t) => (
-        <div className="card line" key={t.id}><Icon name="pause" /><span className="grow">{t.title}</span><small>{dur(minutesDone(t))} done</small>
+        <div className="card line" key={t.id}><Icon name="pause" /><span className="grow">{t.title}<Progress t={t} now={now} /></span><small>{dur(minutesDone(t))} of {dur(t.minutes)}</small>
           <button className="btn small" aria-label={`Resume ${t.title}`} onClick={() => a.start(t)}>Resume</button></div>
       ))}</div>
     </section>}

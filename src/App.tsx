@@ -13,6 +13,8 @@ import { ChartScreen } from './screens/Chart';
 import { DoneScreen } from './screens/Done';
 import { TaskForm } from './screens/TaskForm';
 import { CapSheet } from './screens/CapSheet';
+import { VERSION } from './about';
+import { AboutSheet } from './screens/AboutSheet';
 import { AlertSheet } from './screens/AlertSheet';
 import { DataSheet } from './screens/DataSheet';
 
@@ -101,6 +103,7 @@ export function App({ store, name, onLeave, demo, askCalendar }: { store: Store;
   const [tab, setTab] = useState<Tab>(readTab);
   const [data, setData] = useState(false);
   const [bell, setBell] = useState(false);
+  const [about, setAbout] = useState(false);
   const [now, setNow] = useState(Date.now());
 
   useEffect(() => store.subscribe(setItems, setError), [store]);
@@ -140,6 +143,7 @@ export function App({ store, name, onLeave, demo, askCalendar }: { store: Store;
           <b>{name ?? 'This device only'}</b>
           <small>{store.mode === 'cloud' ? 'Same tasks on phone and web' : 'Backup and deleted tasks'}</small>
         </button>
+        <button className="version" onClick={() => setAbout(true)}>About, version {VERSION}</button>
       </nav>
       <main>
         {error && <p className="note warn" role="alert">{error}</p>}
@@ -151,9 +155,11 @@ export function App({ store, name, onLeave, demo, askCalendar }: { store: Store;
         {tab === 'chart' && <ChartScreen {...p} />}
         {tab === 'done' && <DoneScreen {...p} />}
         {tab === 'stored' && <StoredScreen {...p} openData={() => setData(true)} />}
+        <button className="version phone" onClick={() => setAbout(true)}>About, version {VERSION}</button>
       </main>
       {a.form && <TaskForm key={a.form.task?.id ?? 'new'} {...a.form} a={a} cal={cal} now={now} full={v.priority.length >= MAX_PRIORITY} />}
       {a.asking && <CapSheet task={a.asking} v={v} now={now} a={a} />}
+      {about && <AboutSheet close={() => setAbout(false)} />}
       {bell && <AlertSheet al={al} close={() => setBell(false)} calendar={cal.available} />}
       {data && <DataSheet items={items} a={a} close={() => setData(false)} cloud={store.mode === 'cloud'} onLeave={onLeave} demo={demo} />}
       <div className="toasts" role="status">

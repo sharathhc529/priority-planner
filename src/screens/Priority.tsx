@@ -2,6 +2,7 @@ import type { Actions, ScreenProps } from '../App';
 import type { Task } from '../types';
 import { about, dueText, MAX_PRIORITY, startOfDay, suggest } from '../logic';
 import { Icon } from '../Icon';
+import { Progress } from '../Progress';
 import { Sortable } from '../Sortable';
 
 export const Check = ({ t, a, strong }: { t: Task; a: Actions; strong?: boolean }) =>
@@ -19,7 +20,7 @@ export function PriorityScreen({ v, now, a }: ScreenProps) {
           <div className="card line">
             {handle}<Check t={t} a={a} strong={t.id === next.task?.id} />
             <button className="title big grow" onClick={() => a.setForm({ task: t })}>{t.title}
-              <small>{about(t)}{t.due && `, ${dueText(t.due, now).toLowerCase()}`}{t.id === next.task?.id && next.fits && next.next && `, fits before ${next.next.title}`}</small></button>
+              <small>{about(t)}{t.due && `, ${dueText(t.due, now).toLowerCase()}`}{t.id === next.task?.id && next.fits && next.next && `, fits before ${next.next.title}`}</small><Progress t={t} now={now} /></button>
             {t.run ? <span className="chip">Running</span> : soon ? <span className="chip due">Due</span> : t.id === next.task?.id && <span className="chip">Next</span>}
             <button className="mini" aria-label={`Move to Stored: ${t.title}`} onClick={() => a.toStored(t)}><Icon name="down" /></button>
           </div>
