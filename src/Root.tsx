@@ -63,8 +63,8 @@ function CloudRoot() {
   };
   const askCalendar = (hint?: string | null) => () => askGoogle([CALENDAR], { hint: hint ?? undefined });
 
-  if (cloud && user && store) return <App key={uid} store={store} name={user.displayName ?? 'You'} email={user.email ?? ''} onLeave={cloud.leave} askCalendar={askCalendar(user.email)} drive={drive} />;
-  if (account && own && user !== undefined) return <App key={account.sub} store={own} own={own} name={account.name} email={account.email} askCalendar={askCalendar(account.email)}
+  if (cloud && user && store) return <App key={uid} store={store} name={user.displayName ?? 'You'} onLeave={cloud.leave} askCalendar={askCalendar(user.email)} drive={drive} />;
+  if (account && own && user !== undefined) return <App key={account.sub} store={own} own={own} name={account.name} askCalendar={askCalendar(account.email)}
     onLeave={async (force) => { await own.leave(force); localStorage.removeItem(ACCOUNT); location.reload(); }} />;
   if (guest && user !== undefined) return <App key="guest" store={local} name="Guest" onSignIn={() => void signIn(true)} notice={error} />;
   return (
