@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Item, Quad, Store, Task } from './types';
-import { between, BLOCK, isTask, MAX_PRIORITY, stopRun, views } from './logic';
+import { between, BLOCK, blockLeft, isRunning, isTask, MAX_PRIORITY, pauseRun, stopRun, views } from './logic';
 import { useAlerts, type Alerts } from './alerts';
 import { useCalendar, type Calendar } from './calendar';
 import { isSample } from './sample';
@@ -85,14 +85,16 @@ function useActions(items: Item[], store: Store, go: (t: Tab) => void) {
     },
     start(t: Task) {
       const now = Date.now();
-      put(...top.filter((x) => x.run && x.id !== t.id).map((x) => stopRun(x, now)), { ...t, run: { startedAt: now, minutes: BLOCK } });
+      put(...top.filter((x) => isRunning(x) && x.id !== t.id).map((x) => pauseRun(x, now)),
+        // A paused block carries on from where it stopped.
+        { ...t, run: t.run?.held != null ? { ...t.run, startedAt: now - t.run.held, held: null } : { startedAt: now, minutes: BLOCK } });
       go('doing');
     },
-    stop(t: Task) { put(stopRun(t, Date.now())); },
-    more(t: Task) {
+    pause(t: Task) { put(pauseRun(t, Date.now())); },
+    more(t: Task, minutes: number) {
       if (!t.run) return;
-      const now = Date.now(), over = now >= t.run.startedAt + t.run.minutes * 60_000;
-      put(over ? { ...stopRun(t, now), run: { startedAt: now, minutes: BLOCK } } : { ...t, run: { ...t.run, minutes: t.run.minutes + BLOCK } });
+      const now = Date.now();
+      put(blockLeft(t, now) > 0 ? { ...t, run: { ...t.run, minutes: t.run.minutes + minutes } } : { ...stopRun(t, now), run: { startedAt: now, minutes } });
     },
   };
 }

@@ -31,7 +31,8 @@ export interface Task extends Base {
   quad?: Quad | null;
   doneAt: number | null;
   blocks: Block[];
-  run: { startedAt: number; minutes: number } | null;
+  /** The block under way. held is the time already used when it was paused, in milliseconds. */
+  run: { startedAt: number; minutes: number; held?: number | null } | null;
 }
 
 /** Something at a fixed time, such as a meeting. */

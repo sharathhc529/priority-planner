@@ -14,7 +14,7 @@ export function alertsFor(items: Item[]): Alert[] {
     const meeting = isEvent(i);
     if (!meeting) {
       if (i.status === 'done') continue;
-      if (i.run) out.push({ key: `run:${i.id}:${i.run.startedAt}:${i.run.minutes}`, at: i.run.startedAt + i.run.minutes * MIN, title: 'Block finished', body: i.title });
+      if (i.run && i.run.held == null) out.push({ key: `run:${i.id}:${i.run.startedAt}:${i.run.minutes}`, at: i.run.startedAt + i.run.minutes * MIN, title: 'Block finished', body: i.title });
     }
     const at = meeting ? i.at : i.due;
     if (!at) continue;
