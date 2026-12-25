@@ -21,6 +21,11 @@ export const quadOf = (t: Task, now: number): Quad => {
 };
 
 export const minutesDone = (t: Task) => t.blocks.reduce((n, b) => n + b.min, 0);
+/** Share of the estimate already worked, from 0 to 100. A running block counts as it goes. */
+export const progress = (t: Task, now: number) => {
+  const run = t.run ? Math.min(t.run.minutes, Math.max(0, (now - t.run.startedAt) / MIN)) : 0;
+  return Math.min(100, Math.round(((minutesDone(t) + run) / Math.max(1, t.minutes)) * 100));
+};
 /** Time still needed. Never below one block, so an overrun task still asks for a real slot. */
 export const minutesLeft = (t: Task) => Math.max(Math.min(BLOCK, t.minutes), t.minutes - minutesDone(t));
 

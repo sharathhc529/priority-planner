@@ -21,7 +21,9 @@ main{padding:28px 22px 100px;max-width:640px;margin:auto;display:flex;flex-direc
 nav{position:fixed;inset:auto 0 0;z-index:2;display:flex;background:#fff;border-top:1px solid var(--line);padding:9px 10px max(12px,env(safe-area-inset-bottom))}
 nav a{flex:1;height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--mute);text-decoration:none;font-size:11px;font-weight:500}
 nav a[aria-current]{color:var(--ink);font-weight:600}
-.brand,.account,.wide{display:none}
+.brand,.account,.wide,nav .version{display:none}
+.version{min-height:44px;font-size:12px;color:var(--mute);text-align:center}
+.sheet ul{margin:6px 0 0;padding-left:20px;color:var(--soft)}.sheet a.link{display:flex;align-items:center}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px}
 header p{font-size:13px;color:var(--mute);margin-top:3px}
 .add{width:44px;height:44px;border-radius:22px;background:var(--ink);color:var(--bg);display:flex;align-items:center;justify-content:center;gap:8px;flex:none;font-weight:600}
@@ -59,6 +61,10 @@ header p{font-size:13px;color:var(--mute);margin-top:3px}
 .check i{width:20px;height:20px;border-radius:10px;border:1.7px solid #A5A198}
 .check.strong i,.check:hover i{border-color:var(--green)}
 .check:hover i{background:var(--pale)}
+.progress{display:flex;align-items:center;gap:8px;margin-top:7px;font-size:12px;font-weight:500;color:var(--mute);font-variant-numeric:tabular-nums}
+.track{flex:1;max-width:190px;height:5px;border-radius:3px;background:var(--line);overflow:hidden}.track i{display:block;height:100%;border-radius:3px;background:var(--green);transition:width .3s}
+.whole{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:13px;color:var(--mint)}.whole .progress{flex:1;margin:0;color:var(--bg)}.whole .track{max-width:none;background:#44684F}.whole .track i{background:var(--bg)}
+
 .empty{padding:14px 2px;color:var(--mute)}
 .note{padding:12px 14px;background:var(--sand);border-radius:11px;font-size:13px;color:var(--soft)}
 .demo{display:flex;justify-content:space-between;align-items:center;padding-block:0}
@@ -151,6 +157,7 @@ dialog::backdrop{background:rgb(35 35 32/.6)}
   nav a[aria-current],nav a:hover{background:var(--sand)}
   .brand{display:block;font:700 20px var(--display);padding:0 10px 22px}
   .account{display:block;text-align:left;margin-top:auto;padding:12px;background:var(--bg);border-radius:10px}
+  nav .version{display:block}
   .account b{display:block;font-weight:600}
   .wide{display:block}.title small.wide{display:block}.phone{display:none}
   .add{width:auto;padding:0 20px;border-radius:10px}.add span{display:inline}
