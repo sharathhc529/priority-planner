@@ -23,6 +23,7 @@ export function views(items: Item[], now: number) {
     running: priority.find((t) => t.run) ?? null,
     paused: priority.filter((t) => !t.run && t.blocks.length > 0),
     stored: tasks.filter((t) => t.status === 'stored').sort((a, b) => b.updatedAt - a.updatedAt),
+    done: tasks.filter((t) => t.status === 'done').sort((a, b) => (b.doneAt ?? b.updatedAt) - (a.doneAt ?? a.updatedAt)),
     events,
     blocksToday: items.filter(isTask).flatMap((t) => t.blocks).filter((b) => b.at >= today).length,
     doneToday: tasks.filter((t) => t.status === 'done' && (t.doneAt ?? 0) >= today).length,

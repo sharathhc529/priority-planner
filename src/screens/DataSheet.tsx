@@ -9,7 +9,7 @@ export function DataSheet({ items, a, close, cloud, onLeave, demo }: { items: It
   const [msg, setMsg] = useState('');
   const [text, setText] = useState('');
   const backup = () => JSON.stringify({ app: 'now', version: 1, savedAt: new Date().toISOString(), items }, null, 2);
-  const gone = items.filter(isTask).filter((t) => t.deletedAt || t.status === 'done').sort((x, y) => y.updatedAt - x.updatedAt).slice(0, 30);
+  const gone = items.filter(isTask).filter((t) => t.deletedAt).sort((x, y) => y.updatedAt - x.updatedAt).slice(0, 30);
 
   const copy = () => navigator.clipboard.writeText(backup()).then(() => setMsg('Backup copied. Paste it somewhere safe.'), () => { setText(backup()); setMsg('Copying is blocked here. Select the text below instead.'); });
   const download = () => {
@@ -42,10 +42,10 @@ export function DataSheet({ items, a, close, cloud, onLeave, demo }: { items: It
       <textarea rows={2} aria-label="Backup text" placeholder="Or paste a backup here" value={text} onChange={(e) => setText(e.target.value)} />
       {text && <button className="btn full" onClick={() => restore(text)}>Restore pasted backup</button>}
       <p role="status" className="msg">{msg}</p>
-      <div className="lab">Done and deleted</div>
+      <div className="lab">Deleted</div>
       <div className="list">
-        {gone.map((t) => <div className="card line" key={t.id}><span className="grow">{t.title}<small>{t.deletedAt ? 'Deleted' : 'Done'}</small></span><button className="btn small" onClick={() => a.restore(t)}>Bring back</button></div>)}
-        {!gone.length && <p className="empty">Nothing here yet.</p>}
+        {gone.map((t) => <div className="card line" key={t.id}><span className="grow">{t.title}</span><button className="btn small" onClick={() => a.restore(t)}>Bring back</button></div>)}
+        {!gone.length && <p className="empty">Nothing deleted.</p>}
       </div>
       {onLeave && <button className="btn quiet full" onClick={onLeave}>Sign out</button>}
     </Sheet>
