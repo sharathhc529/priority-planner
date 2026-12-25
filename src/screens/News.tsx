@@ -50,12 +50,12 @@ function ChannelSheet({ part, name, all, change, close }: { part: Part; name: st
     <Sheet label={`Your channels for ${name}`} close={close}>
       <div className="top"><button className="mini" aria-label="Close" onClick={close}><Icon name="close" /></button><b>Your channels for {name}</b></div>
       <div className="form">
-        {mine.map((c) => <div className="row chan" key={c}><span>{c}</span><button className="btn quiet small" aria-label={`Remove ${c}`} onClick={() => change({ ...all, [part]: mine.filter((x) => x !== c) })}>Remove</button></div>)}
+        {mine.map((c) => <div className="row chan" key={c}><span>{c}</span><button className="btn quiet small" aria-label={`Delete ${c}`} onClick={() => change({ ...all, [part]: mine.filter((x) => x !== c) })}>Delete</button></div>)}
         <form onSubmit={(e) => { e.preventDefault(); if (t.length > 1 && !full && !twice) { change({ ...all, [part]: [...mine, t] }); setText(''); } }}>
           <label className="lab" htmlFor="chan">Add a channel, topic or website</label>
           <div className="row"><input id="chan" value={text} maxLength={200} disabled={full} onChange={(e) => setText(e.target.value)} placeholder="NDTV, ISRO or bbc.com" /><button className="btn green" disabled={full || twice || t.length < 2}>Add</button></div>
         </form>
-        <p>{full ? `That's all ${MAX_CHANNELS}. Remove one to add another.` : twice ? "That's already on your list." : `Up to ${MAX_CHANNELS}. Their 5 latest stories show under the main ones. The list is remembered on this device.`}</p>
+        <p>{full ? `That's all ${MAX_CHANNELS}. Delete one to add another.` : twice ? "That's already on your list." : `Up to ${MAX_CHANNELS}. Their 5 latest stories show first in this section. The list is remembered on this device.`}</p>
         <button className="btn full" onClick={close}>Done</button>
       </div>
     </Sheet>
@@ -82,6 +82,7 @@ export function NewsScreen({ now, demo }: { now: number; demo?: boolean }) {
     document.addEventListener('visibilitychange', back);
     return () => document.removeEventListener('visibilitychange', back);
   }, [load, demo]);
+  const change = (c: Channels) => { keepChannels(c); setMine(c); };
   const pick = useCallback((p: Place) => { keepPlace(p); setPlace((was) => (was && was.city === p.city && was.cc === p.cc ? was : p)); setSheet(null); }, []);
   // Someone who already allowed location gets the city they're in now, checked twice a day.
   useEffect(() => {
@@ -103,19 +104,27 @@ export function NewsScreen({ now, demo }: { now: number; demo?: boolean }) {
       : <section className="card ask"><b>See news from where you live</b><p>Allow your location, or type your city.</p><button className="btn green full" onClick={() => setSheet('place')}>Choose my place</button></section>}
     <div className="news">{PARTS.filter((k) => place || k === 'world').map((k) => (
       <section key={k}>
-        <div className="parthead"><h3>{title[k]}</h3>{canFind && <button className="btn quiet small" aria-label={`Add a channel to ${title[k]}`} onClick={() => setSheet(k)}><Icon name="plus" />Add</button>}</div>
+        <h3>{title[k]}</h3>
+        {canFind && <div className="srcs">
+          {mine[k].map((c) => <span className="src" key={c}><span>{c}</span><button aria-label={`Delete ${c} from ${title[k]}`} onClick={() => change({ ...mine, [k]: mine[k].filter((x) => x !== c) })}><Icon name="close" /></button></span>)}
+          {mine[k].length < MAX_CHANNELS && <button className="src srcadd" aria-label={`Add a channel to ${title[k]}`} onClick={() => setSheet(k)}><Icon name="plus" />{mine[k].length ? 'Add' : 'Add your channel'}</button>}
+        </div>}
         <div className="list">
+          {mine[k].length > 0 && <>
+            <h4>From your channels</h4>
+            {news?.own[k].map((s) => <Card key={s.url} s={s} now={now} />)}
+            {!news?.own[k].length && state === 'loading' && <p className="empty">Loading…</p>}
+            {news && mine[k].filter((c) => news.empty.includes(c)).map((c) => <p className="none" key={c}>Nothing recent from {c}. Try its website address.</p>)}
+            <h4>Top stories</h4>
+          </>}
           {news?.main[k].map((s) => <Card key={s.url} s={s} now={now} />)}
           {news && !news.main[k].length && state !== 'loading' && <p className="empty">Nothing found just now.</p>}
           {!news && state === 'loading' && <p className="empty">Loading…</p>}
-          {mine[k].length > 0 && <h4>From your channels</h4>}
-          {mine[k].length > 0 && news?.own[k].map((s) => <Card key={s.url} s={s} now={now} />)}
-          {news && mine[k].filter((c) => news.empty.includes(c)).map((c) => <p className="none" key={c}>Nothing recent from {c}. Try its website address.</p>)}
         </div>
       </section>
     ))}</div>
     <p className="note">Headlines link to each outlet's own site. The main stories are the ones most outlets are covering.</p>
     {sheet === 'place' && <PlaceSheet place={place} close={() => setSheet(null)} pick={pick} />}
-    {sheet && sheet !== 'place' && <ChannelSheet part={sheet} name={title[sheet]} all={mine} change={(c) => { keepChannels(c); setMine(c); }} close={() => setSheet(null)} />}
+    {sheet && sheet !== 'place' && <ChannelSheet part={sheet} name={title[sheet]} all={mine} change={change} close={() => setSheet(null)} />}
   </>;
 }

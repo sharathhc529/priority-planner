@@ -80,10 +80,10 @@ a.btn{text-decoration:none;color:inherit}
 @media(prefers-reduced-motion:reduce){.moment{animation:none}}
 .news{display:grid;gap:18px}
 .story{display:block;padding:12px 14px;color:inherit;text-decoration:none;font-weight:500}.story small{display:block;margin-top:5px}.story small b{color:var(--green);font-weight:600}.story:hover span{text-decoration:underline;text-underline-offset:3px}
-.parthead{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}.parthead h3{margin:0}.parthead .btn{gap:6px;padding:0 10px}
+.srcs{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}.src{display:inline-flex;align-items:center;min-height:40px;max-width:100%;border:1px solid var(--line);border-radius:20px;background:#fff;font-size:13px;font-weight:500;padding-left:14px}.src>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.src button{background:none;border:0;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;width:40px;height:40px;flex:none;color:var(--mute)}.src button svg{width:14px;height:14px}.srcadd{gap:6px;padding:0 14px 0 10px;border-style:dashed;color:var(--green);font-weight:600}.srcadd svg{width:16px;height:16px}
 .where{margin:0}.where .link{background:none;border:0;padding:8px 4px;font:inherit;font-weight:600;color:var(--green);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .ask{padding:16px;display:grid;gap:8px}.ask p{margin:0}
-.news h4{margin:10px 0 0;font-size:13px;color:var(--soft)}.news .none{margin:0;font-size:13px}
+.news h4:first-child{margin-top:0!important}.news h4{margin:8px 0 0;font-size:13px;color:var(--soft)}.news .none{margin:0;font-size:13px}
 .chan{align-items:center;justify-content:space-between}.chan span{min-width:0;overflow-wrap:anywhere;font-weight:500}
 .form .row input{flex:1;min-width:0}
 .dashed{min-height:46px;border:1.5px dashed var(--dash);border-radius:12px;color:var(--mute);font-weight:500;display:flex;align-items:center;justify-content:center;gap:8px}
