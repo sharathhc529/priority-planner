@@ -67,7 +67,7 @@ A push without a new version number goes live quietly.
 
 - **The owner**, named in `firestore.rules`, uses this project's Firestore.
 - **Anyone else** who signs in is added to **Authentication > Users**, so the owner can see who uses the app. The sign-in screen tells them so. The rules keep them out of Firestore, and their tasks go to their own Google Drive (`src/store/driveFile.ts`).
-- **Guests** stay on their device.
+- **Guests** give a name and email, and their city if they like. That's saved once in Firestore under `guests`, which you can see in the Firebase console. Their tasks stay on their device.
 
 Sign-in uses the project's web client ID, set as `VITE_GOOGLE_CLIENT_ID`. In Google Cloud under **Clients**, add the site's address to its **Authorized JavaScript origins**.
 
