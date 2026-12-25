@@ -11,6 +11,9 @@ import { PriorityScreen } from './screens/Priority';
 import { DoingScreen } from './screens/Doing';
 import { StoredScreen } from './screens/Stored';
 import { ChartScreen } from './screens/Chart';
+import { NewsScreen } from './screens/News';
+import { pickSpark } from './spark';
+import { SparkMoment } from './Spark';
 import { DoneScreen } from './screens/Done';
 import { TaskForm } from './screens/TaskForm';
 import { CapSheet } from './screens/CapSheet';
@@ -23,18 +26,23 @@ import { AlertSheet } from './screens/AlertSheet';
 import type { DriveStore } from './screens/DriveCard';
 import { DataSheet } from './screens/DataSheet';
 
-const TABS = [['now', 'Now'], ['priority', 'Priority'], ['doing', 'Doing'], ['chart', 'Chart'], ['stored', 'Stored'], ['done', 'Done']] as const;
+const TABS = [['now', 'Now'], ['priority', 'Priority'], ['doing', 'Doing'], ['chart', 'Chart'], ['stored', 'Stored'], ['done', 'Done'], ['news', 'News']] as const;
 export type Tab = (typeof TABS)[number][0];
 export type Actions = ReturnType<typeof useActions>;
 type Form = { task?: Task; dest?: 'priority' | 'stored' } | null;
 
 const NONE: Item[] = [];
+const QUIET = 'now.noSparks';
+export const sparksOn = () => { try { return localStorage.getItem(QUIET) !== '1'; } catch { return true; } };
+export const setSparks = (on: boolean) => { try { if (on) localStorage.removeItem(QUIET); else localStorage.setItem(QUIET, '1'); } catch { /* stays as it is */ } };
 
 const readTab = (): Tab => TABS.find(([t]) => `#${t}` === location.hash)?.[0] ?? 'now';
 
 function useActions(items: Item[], store: Store, go: (t: Tab) => void) {
   const [form, setForm] = useState<Form>(null);
   const [asking, setAsking] = useState<Task | null>(null);
+  const [moment, setMoment] = useState<Task | null>(null);
+  const endMoment = useCallback(() => setMoment(null), []);
   const [toast, setToast] = useState<{ text: string; undo?: Item[] } | null>(null);
   useEffect(() => {
     if (!toast) return;
@@ -49,14 +57,16 @@ function useActions(items: Item[], store: Store, go: (t: Tab) => void) {
   const change = (text: string, before: Item, after: Item) => { put(after); setToast({ text, undo: [before] }); };
 
   return {
-    form, setForm, asking, setAsking, toast, setToast, put,
+    moment, endMoment, form, setForm, asking, setAsking, toast, setToast, put,
     /** Every route into Priority comes through here, so the limit of three always holds. */
     save(t: Task) {
       const was = items.find((i) => i.id === t.id);
       if (was && isTask(was) && was.status !== t.status) t = { ...t, pos: null };
+      // A new task gets a picture and words of its own.
+      if (!was && t.spark == null) { t = { ...t, spark: pickSpark(items) }; if (sparksOn()) setMoment(t); }
       if (t.status === 'priority' && full(t)) return setAsking(t);
       put(t);
-      setToast({ text: t.status === 'priority' ? 'In Priority' : 'Safe in Stored' });
+      if (was || !sparksOn()) setToast({ text: t.status === 'priority' ? 'In Priority' : 'Safe in Stored' });
     },
     swap(t: Task, out: Task) {
       put({ ...stopRun(out, Date.now()), status: 'stored', pos: null }, t);
@@ -170,6 +180,7 @@ export function App({ store, name, onLeave, demo, askCalendar, drive, onSignIn, 
         {tab === 'priority' && <PriorityScreen {...p} />}
         {tab === 'doing' && <DoingScreen {...p} />}
         {tab === 'chart' && <ChartScreen {...p} />}
+        {tab === 'news' && <NewsScreen now={now} demo={demo} />}
         {tab === 'done' && <DoneScreen {...p} />}
         {tab === 'stored' && <StoredScreen {...p} openData={() => setData(true)} />}
         <button className="version phone" onClick={() => setAbout(true)}>About, version {VERSION}</button>
@@ -180,6 +191,7 @@ export function App({ store, name, onLeave, demo, askCalendar, drive, onSignIn, 
       {talk && <FeedbackSheet close={() => setTalk(false)} name={name} email={email} />}
       {bell && <AlertSheet al={al} close={() => setBell(false)} calendar={cal.available} />}
       {data && <DataSheet items={items} a={a} close={() => setData(false)} mode={store.mode} onLeave={onLeave} demo={demo} drive={drive} onSignIn={onSignIn} sync={sync} />}
+      {a.moment && !a.asking && !a.form && <SparkMoment t={a.moment} close={a.endMoment} off={() => { setSparks(false); a.endMoment(); }} />}
       <div className="toasts" role="status">
         {a.toast && <div className="toast"><span>{a.toast.text}</span>{a.toast.undo && <button onClick={a.undo}>Undo</button>}</div>}
       </div>

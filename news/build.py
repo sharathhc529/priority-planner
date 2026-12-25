@@ -9,14 +9,11 @@ FEEDS = {
         ("The Hindu", "https://www.thehindu.com/news/cities/bangalore/feeder/default.rss"),
         ("The Hindu", "https://www.thehindu.com/news/national/karnataka/feeder/default.rss"),
         ("Times of India", "https://timesofindia.indiatimes.com/rssfeeds/-2128833038.cms"),
-        ("Indian Express", "https://indianexpress.com/section/cities/bangalore/feed/"),
         ("Hindustan Times", "https://www.hindustantimes.com/feeds/rss/cities/bengaluru-news/rssfeed.xml"),
-        ("Deccan Herald", "https://www.deccanherald.com/rss/india/karnataka/bengaluru"),
     ],
     "country": [
         ("The Hindu", "https://www.thehindu.com/news/national/feeder/default.rss"),
         ("Times of India", "https://timesofindia.indiatimes.com/rssfeeds/-2128936835.cms"),
-        ("Indian Express", "https://indianexpress.com/section/india/feed/"),
         ("Hindustan Times", "https://www.hindustantimes.com/feeds/rss/india-news/rssfeed.xml"),
         ("NDTV", "https://feeds.feedburner.com/ndtvnews-india-news"),
     ],
@@ -30,8 +27,8 @@ FEEDS = {
     ],
 }
 MAX_AGE = 36  # hours
-# Not news: games, stars, prices and running pages.
-SKIP = re.compile(r"horoscope|zodiac|lottery|wordle|crossword|quiz|gold rate|gold price|petrol price|sponsored|in pictures|photos? of the day|live updates?|live blog|newswrap|top news of|morning digest|evening wrap|web series|box office|what we know|podcast|cartoon", re.I)
+# Not news: games, stars, prices and running pages. The most graphic crimes are left out too.
+SKIP = re.compile(r"horoscope|zodiac|lottery|wordle|crossword|quiz|gold rate|gold price|petrol price|sponsored|in pictures|photos? of the day|live updates?|live blog|newswrap|top news of|morning digest|evening wrap|web series|box office|what we know|podcast|cartoon|behead|dismember|\brap(?:e|ed|ist)\b|gang-?rape|molest|suicide", re.I)
 STOP = set("the a an and or of to in on for with at by from as is are was were be been after before over under amid into out up down off its his her their he she it they who what why how when where this that these those not no new says say said will would could may can has have had more than about against between during first two three one year years day days india indian bengaluru bangalore karnataka world news today man woman people police court govt government minister".split())
 
 
@@ -59,7 +56,11 @@ def read(outlet, url, now):
     for item in ET.fromstring(raw).iter():
         if item.tag.split("}")[-1] != "item":
             continue
-        got = {c.tag.split("}")[-1]: (c.text or "").strip() for c in item}
+        got = {}
+        for c in item:
+            # Some feeds have a second, empty link. The first real value counts.
+            if (c.text or "").strip():
+                got.setdefault(c.tag.split("}")[-1], c.text.strip())
         title = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", html.unescape(got.get("title", "")))).strip()
         link = got.get("link", "")
         when = got.get("pubDate") or got.get("date") or ""

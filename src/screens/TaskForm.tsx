@@ -5,6 +5,7 @@ import { dur, newTask, startOfDay } from '../logic';
 import { keepChoice, lastChoice, type Calendar } from '../calendar';
 import { TimeField } from '../TimeField';
 import { Icon } from '../Icon';
+import { Spark } from '../Spark';
 import { Sheet } from '../Sheet';
 import { KINDS } from './Stored';
 
@@ -50,6 +51,7 @@ export function TaskForm({ task, dest, a, full, cal, now }: { cal: Calendar; now
     <Sheet label={task ? 'Edit task' : 'New task'} close={close}>
       <form className="form" onSubmit={(e) => { e.preventDefault(); submit(); }}>
         <div className="top"><button type="button" className="mini" aria-label="Close" onClick={close}><Icon name="close" /></button><b>{task ? 'Edit task' : 'New task'}</b></div>
+        {task && <Spark t={task} />}
         <label className="lab" htmlFor="task-title">What is the first concrete action?</label>
         <textarea id="task-title" maxLength={500} rows={2} autoFocus placeholder="Open the doc and type the two job dates" value={title} onChange={(e) => setTitle(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); } }} />

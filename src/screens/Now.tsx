@@ -6,6 +6,7 @@ import type { ScreenProps } from '../App';
 import { about, blockLeft, clock, dueText, dur, heading, minutesLeft, MAX_PRIORITY, newEvent, suggest } from '../logic';
 import { Icon } from '../Icon';
 import { Running } from './Doing';
+import { Spark } from '../Spark';
 import { Progress } from '../Progress';
 import { Check } from './Priority';
 
@@ -33,6 +34,7 @@ export function NowScreen({ v, now, a, go, cal, al, openBell }: ScreenProps) {
         </section>}
         {s.task ? (
           <section className="card hero">
+            <Spark t={s.task} />
             <div className="tag"><i />{!s.fits ? 'Start with one block' : s.next ? 'Next up, fits in your gap' : 'Next up'}</div>
             <h2>{s.task.title}</h2>
             <p>{until}This one needs about {dur(minutesLeft(s.task))}.</p>
