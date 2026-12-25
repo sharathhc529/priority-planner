@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { Access } from './google';
 import type { Item, Store } from './types';
 
 const API = 'https://www.googleapis.com/calendar/v3/calendars';
@@ -68,7 +69,7 @@ export async function syncItems(token: string, items: Item[], saved: (i: Item, s
 export type Calendar = ReturnType<typeof useCalendar>;
 
 /** Keeps Google Calendar matching the planner. `ask` opens Google's permission window, so call connect() from a click. */
-export function useCalendar(items: Item[], store: Store, ask?: () => Promise<string>) {
+export function useCalendar(items: Item[], store: Store, ask?: () => Promise<Access>) {
   const [access, setAccess] = useState<{ token: string; until: number } | null>(() => {
     try { const a = JSON.parse(sessionStorage.getItem(SAVED) ?? 'null'); return a?.until > Date.now() ? a : null; } catch { return null; }
   });
@@ -86,7 +87,7 @@ export function useCalendar(items: Item[], store: Store, ask?: () => Promise<str
   const connect = useCallback(async () => {
     if (!ask) return;
     setError('');
-    try { keep({ token: await ask(), until: Date.now() + 55 * 60_000 }); }
+    try { keep(await ask()); }
     catch (e) { setError(`Google Calendar isn't connected: ${(e as { code?: string }).code ?? (e as Error).message}`); }
   }, [ask]);
 

@@ -1,0 +1,12 @@
+/** Plain words on what is kept, shown before anyone signs in and in About. */
+export const Privacy = () => (
+  <details className="privacy">
+    <summary>What happens to my data</summary>
+    <p>As a guest, everything stays in this browser.</p>
+    <p>If you sign in, your tasks are saved in a "Priority Planner" folder in your own Google Drive. The person who runs this app gets no copy of them.</p>
+    <p>They do see a list of who has signed in: your name, email, profile picture and when you last signed in. It's kept in the app's Google Firebase project and used only to know who uses the app. To be taken off it, ask on the app's GitHub page, linked under About.</p>
+    <p>The app can reach only the files and the calendar it makes itself, and nothing else in your Drive or Calendar.</p>
+    <p>To erase everything, sign out and delete that folder from your Drive.</p>
+    <p>There are no ads and no tracking.</p>
+  </details>
+);

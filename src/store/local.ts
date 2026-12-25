@@ -3,6 +3,17 @@ import { parseBackup } from '../logic';
 
 export const KEY = 'now.items.v1';
 
+/** Set when a guest chooses to sign in, so their tasks go with them and nobody else's do. */
+export const BRING = 'now.bringGuestTasks';
+/** Puts a guest's tasks aside once they are safely in an account. */
+export function retireLocal() {
+  const raw = localStorage.getItem(KEY);
+  if (raw) localStorage.setItem(`${KEY}.copied`, raw);
+  localStorage.removeItem(KEY);
+}
+// Version 1.3 and earlier left the copied tasks in place. Without this, the next guest here would see them.
+try { if (localStorage.getItem('now.movedToCloud')) { retireLocal(); localStorage.removeItem('now.movedToCloud'); } } catch { /* storage is off */ }
+
 export function readLocal(): Item[] {
   const raw = localStorage.getItem(KEY);
   if (!raw) return [];
