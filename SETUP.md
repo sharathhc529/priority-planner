@@ -51,7 +51,7 @@ The form in the app posts to a Google Apps Script that emails the owner, always 
 
 1. At script.google.com, make a project from the files in `feedback/`, with the owner's email in place of `YOUR_EMAIL`.
 2. Run `start` once and allow it. It can only send email and read public web pages.
-3. **Deploy > New deployment > Web app**, run as you, open to anyone. Put its address in the GitHub variable `VITE_FEEDBACK_URL`.
+3. **Deploy > New deployment > Web app**, run as you, open to anyone. Put its address in the GitHub variable `VITE_FEEDBACK_URL`, or in `.github/workflows/deploy.yml`.
 
 It accepts at most 40 messages and 6,000 news lookups a day.
 
