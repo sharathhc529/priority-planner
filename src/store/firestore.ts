@@ -1,6 +1,6 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithCredential, signOut, type User } from 'firebase/auth';
-import { clearIndexedDbPersistence, collection, doc, initializeFirestore, onSnapshot, persistentLocalCache, persistentMultipleTabManager, serverTimestamp, setDoc, terminate, waitForPendingWrites, writeBatch } from 'firebase/firestore';
+import { clearIndexedDbPersistence, collection, doc, initializeFirestore, onSnapshot, persistentLocalCache, persistentMultipleTabManager, setDoc, terminate, waitForPendingWrites, writeBatch } from 'firebase/firestore';
 import type { Item, Store } from '../types';
 import type { DriveStore } from '../screens/DriveCard';
 import { askGoogle, DRIVE, whoIs } from '../google';
@@ -43,12 +43,6 @@ export async function enter(token: string) {
   if (await isOwner(user)) return true;
   if (auth.currentUser) await signOut(auth);
   return false;
-}
-
-/** Notes once that someone began as a guest. The rules allow adding only: it can't be read, changed or added to from the app. */
-export function noteGuest(g: { name: string; email: string; city?: string; country?: string }) {
-  // Offline, it waits on the device and goes later. It never holds anyone up.
-  setDoc(doc(db, 'guests', crypto.randomUUID()), { ...g, at: serverTimestamp() }).catch(() => {});
 }
 
 /** Signs out and removes this person's copy from the device, so the next one can't see it. */
