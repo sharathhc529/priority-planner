@@ -68,7 +68,8 @@ a.btn{text-decoration:none;color:inherit}
 
 .empty{padding:14px 2px;color:var(--mute)}
 .note{padding:12px 14px;background:var(--sand);border-radius:11px;font-size:13px;color:var(--soft)}
-.demo{display:flex;justify-content:space-between;align-items:center;padding-block:0}
+.demo .link{flex:none}
+.demo{gap:12px;display:flex;justify-content:space-between;align-items:center;padding-block:0}
 .dashed{min-height:46px;border:1.5px dashed var(--dash);border-radius:12px;color:var(--mute);font-weight:500;display:flex;align-items:center;justify-content:center;gap:8px}
 .tall{min-height:50px}
 .slots{display:flex;gap:6px}.slots i{flex:1;height:4px;border-radius:2px;background:var(--line)}.slots .on{background:var(--green)}
@@ -149,6 +150,8 @@ dialog::backdrop{background:rgb(35 35 32/.6)}
 .toast{pointer-events:auto;display:flex;align-items:center;gap:14px;background:var(--ink);color:var(--bg);border-radius:12px;padding:4px 16px;min-height:46px;max-width:100%}
 .toast button{min-height:40px;color:var(--mint);font-weight:600}
 .gate{min-height:100dvh;justify-content:center;max-width:360px}
+.gate small{margin-top:-8px}
+.privacy{color:var(--soft);font-size:13px}.privacy summary{min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--green);cursor:pointer}.privacy p{margin:0 0 8px;color:var(--soft)}
 
 @media(min-width:900px){
   .shell{display:grid;grid-template-columns:228px 1fr}

@@ -14,6 +14,8 @@ import { DoneScreen } from './screens/Done';
 import { TaskForm } from './screens/TaskForm';
 import { CapSheet } from './screens/CapSheet';
 import { VERSION } from './about';
+import type { Access } from './google';
+import type { DriveFileStore, SyncState } from './store/driveFile';
 import { AboutSheet } from './screens/AboutSheet';
 import { AlertSheet } from './screens/AlertSheet';
 import type { DriveStore } from './screens/DriveCard';
@@ -100,13 +102,15 @@ function useActions(items: Item[], store: Store, go: (t: Tab) => void) {
   };
 }
 
-export function App({ store, name, onLeave, demo, askCalendar, drive }: { drive?: DriveStore; store: Store; name?: string; onLeave?: () => void; demo?: boolean; askCalendar?: () => Promise<string> }) {
+export function App({ store, name, onLeave, demo, askCalendar, drive, onSignIn, own, notice }: { drive?: DriveStore; store: Store; name?: string; onLeave?: (force?: boolean) => Promise<void> | void; onSignIn?: () => void; notice?: string; own?: DriveFileStore; demo?: boolean; askCalendar?: () => Promise<Access> }) {
   const [items, setItems] = useState<Item[] | null>(null);
   const [error, setError] = useState('');
   const [tab, setTab] = useState<Tab>(readTab);
   const [data, setData] = useState(false);
   const [bell, setBell] = useState(false);
   const [about, setAbout] = useState(false);
+  const [sync, setSync] = useState<SyncState | null>(null);
+  useEffect(() => own?.status(setSync), [own]);
   const [now, setNow] = useState(Date.now());
 
   useEffect(() => store.subscribe(setItems, setError), [store]);
@@ -144,12 +148,14 @@ export function App({ store, name, onLeave, demo, askCalendar, drive }: { drive?
         ))}
         <button className="account" onClick={() => setData(true)}>
           <b>{name ?? 'This device only'}</b>
-          <small>{store.mode === 'cloud' ? 'Google Drive, backup and deleted tasks' : 'Backup and deleted tasks'}</small>
+          <small>{store.mode === 'drive' ? (sync?.state === 'saved' ? 'Saved in your Google Drive' : sync?.state === 'saving' ? 'Saving to your Google Drive' : 'Waiting to sync') : store.mode === 'cloud' ? 'Google Drive, backup and account' : onSignIn ? 'On this device only. Sign in to sync' : 'Backup and deleted tasks'}</small>
         </button>
         <button className="version" onClick={() => setAbout(true)}>About, version {VERSION}</button>
       </nav>
       <main>
         {error && <p className="note warn" role="alert">{error}</p>}
+        {own && sync && (sync.state === 'waiting' || sync.state === 'error') && <div className="note demo"><span className={sync.message ? 'warn' : ''}>{sync.message || 'Saved on this device. Tap Sync to update your Google Drive.'}</span><button className="link" onClick={() => void own.reconnect()}>Sync</button></div>}
+        {notice && <p className="note warn" role="alert">{notice}</p>}
         {(cal.error || (cal.waiting > 0 && !cal.ready())) && <div className="note demo"><span className={cal.error ? 'warn' : ''}>{cal.error || `${cal.waiting} change${cal.waiting > 1 ? 's' : ''} waiting for Google Calendar.`}</span><button className="link" onClick={cal.connect}>{cal.error ? 'Try again' : 'Update'}</button></div>}
         {demo && samples.length > 0 && <div className="note demo"><span>Sample tasks, to try it out.</span><button className="link" onClick={clearSample}>Clear them</button></div>}
         {tab === 'now' && <NowScreen {...p} />}
@@ -164,7 +170,7 @@ export function App({ store, name, onLeave, demo, askCalendar, drive }: { drive?
       {a.asking && <CapSheet task={a.asking} v={v} now={now} a={a} />}
       {about && <AboutSheet close={() => setAbout(false)} />}
       {bell && <AlertSheet al={al} close={() => setBell(false)} calendar={cal.available} />}
-      {data && <DataSheet items={items} a={a} close={() => setData(false)} cloud={store.mode === 'cloud'} onLeave={onLeave} demo={demo} drive={drive} />}
+      {data && <DataSheet items={items} a={a} close={() => setData(false)} mode={store.mode} onLeave={onLeave} demo={demo} drive={drive} onSignIn={onSignIn} sync={sync} />}
       <div className="toasts" role="status">
         {a.toast && <div className="toast"><span>{a.toast.text}</span>{a.toast.undo && <button onClick={a.undo}>Undo</button>}</div>}
       </div>

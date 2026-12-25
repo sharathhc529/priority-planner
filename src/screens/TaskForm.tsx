@@ -51,7 +51,7 @@ export function TaskForm({ task, dest, a, full, cal, now }: { cal: Calendar; now
       <form className="form" onSubmit={(e) => { e.preventDefault(); submit(); }}>
         <div className="top"><button type="button" className="mini" aria-label="Close" onClick={close}><Icon name="close" /></button><b>{task ? 'Edit task' : 'New task'}</b></div>
         <label className="lab" htmlFor="task-title">What is the first concrete action?</label>
-        <textarea id="task-title" rows={2} autoFocus placeholder="Open the doc and type the two job dates" value={title} onChange={(e) => setTitle(e.target.value)}
+        <textarea id="task-title" maxLength={500} rows={2} autoFocus placeholder="Open the doc and type the two job dates" value={title} onChange={(e) => setTitle(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); } }} />
         <small>If you would hesitate before starting it, cut it smaller.</small>
 

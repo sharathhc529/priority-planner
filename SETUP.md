@@ -23,13 +23,11 @@ With no Firebase keys, tasks stay in this browser. Use **Backup and deleted task
 1. Create a project in the [Firebase console](https://console.firebase.google.com), signed in with the Google account that should own the data.
 2. **Authentication > Sign-in method:** turn on Google. Under **Settings > Authorized domains**, add `YOUR_NAME.github.io`.
 3. **Firestore Database:** create one in production mode, in a region near you (Mumbai is `asia-south1`).
-4. **Firestore > Rules:** paste `firestore.rules`, put your email in place of `YOUR_EMAIL`, and publish.
+4. **Firestore > Rules:** paste `firestore.rules`, put the owner's email in place of `YOUR_EMAIL`, and publish.
 5. **Project settings > Your apps:** add a web app. Copy its four values into GitHub under **Settings > Secrets and variables > Actions > Variables**, using the names in `.env.example`. For local work, copy that file to `.env`.
 6. Run **Publish web app** again.
 
 The web keys are not secrets: every browser that opens the app receives them. The rules are what protect the tasks. A service-account key **is** a secret, so never commit one.
-
-Tasks made in a browser before syncing was on are copied up at the first sign-in there.
 
 ## Google Calendar
 
@@ -43,10 +41,19 @@ Google's permission lasts about an hour in a browser. After that, changes wait u
 
 To stop it, remove the helper from the sheet's sharing list, or delete the folder.
 
+## Who can sign in
+
+- **The owner**, named in `firestore.rules`, uses this project's Firestore.
+- **Anyone else** who signs in is added to **Authentication > Users**, so the owner can see who uses the app. The sign-in screen tells them so. The rules keep them out of Firestore, and their tasks go to their own Google Drive (`src/store/driveFile.ts`).
+- **Guests** stay on their device.
+
+Sign-in uses the project's web client ID, set as `VITE_GOOGLE_CLIENT_ID`. In Google Cloud under **Clients**, add the site's address to its **Authorized JavaScript origins**.
+
 ## How data is kept
 
 - Tasks are at `users/{uid}/items/{id}` in Firestore, with a copy on each device for offline use.
 - Deleting sets `deletedAt`. The rules refuse real deletes.
+- Guests' tasks stay in the browser. They are copied up only when that guest presses **Sign in**.
 - Screens only know the `Store` interface in `src/types.ts`, so storage can change without touching them.
 
 ## Where things are

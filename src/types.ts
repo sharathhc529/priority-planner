@@ -15,6 +15,8 @@ interface Base {
   deletedAt: number | null;
   /** Place in its list after dragging. Without one, the list's usual order applies. */
   pos?: number | null;
+  /** When it was last written to the account. The hourly job skips people with nothing new. */
+  touched?: number;
   /** Show it on Google Calendar. calSync is what was last sent, calId the calendar it went to. */
   cal?: boolean;
   calSync?: string | null;
@@ -42,7 +44,7 @@ export type Item = Task | FixedEvent;
 
 /** What a store must do. The screens know nothing else about storage. */
 export interface Store {
-  mode: 'local' | 'cloud';
+  mode: 'local' | 'cloud' | 'drive';
   subscribe(onItems: (items: Item[]) => void, onError: (message: string) => void): () => void;
   put(items: Item[]): void;
 }
