@@ -31,6 +31,8 @@ export interface Task extends Base {
   due: number | null;
   /** Chosen box on the chart. Without one, the task places itself. */
   quad?: Quad | null;
+  /** Which words it was given when it was made. */
+  spark?: number | null;
   doneAt: number | null;
   blocks: Block[];
   /** The block under way. held is the time already used when it was paused, in milliseconds. */

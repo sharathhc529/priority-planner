@@ -1,6 +1,6 @@
 # Priority Planner
 
-**Version 2.1.1** · [Open the app](https://sharathhc529.github.io/priority-planner/)
+**Version 2.2.0** · [Open the app](https://sharathhc529.github.io/priority-planner/)
 
 A small task planner: three priorities at a time, one 15-minute block at a time. It's a web app, so it runs in the browser and can be added to a phone's home screen.
 
@@ -10,6 +10,9 @@ A small task planner: three priorities at a time, one 15-minute block at a time.
 - **Chart:** every open task by importance and urgency
 - **Stored:** everything that isn't for today
 - **Done:** finished tasks, kept until you delete them
+- **News:** the most covered Bengaluru, India and world stories
+
+Each new task gets a picture drawn just for it, and a few words to start on.
 
 Sign in with any Google account and your tasks are saved in your own Google Drive, or use it as a guest on one device.
 
