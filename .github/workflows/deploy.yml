@@ -30,7 +30,7 @@ jobs:
           VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
           VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
           VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
-          VITE_FEEDBACK_URL: ${{ vars.VITE_FEEDBACK_URL }}
+          VITE_FEEDBACK_URL: ${{ vars.VITE_FEEDBACK_URL || 'https://script.google.com/macros/s/AKfycbys8Pr8pN0Ox8eoyLkxFC9bsj8nDM0zU7kKKa7GnV3Nphq3oGZr-9A4hh2vBwmDZkfeHg/exec' }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
