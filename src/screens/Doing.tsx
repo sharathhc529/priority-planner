@@ -29,15 +29,12 @@ export function DoingScreen({ v, now, a, go }: ScreenProps) {
     {v.running ? <>
       <Running t={v.running} now={now} a={a} />
       <p className="note">Pause keeps the time you have left, and Resume carries on from there. The + buttons add minutes to this block.</p>
-    </> : (
-      <section className="card hero"><h2>Nothing running</h2><p>Pick one task and give it 15 minutes.</p>
-        <div className="row"><button className="btn green grow" onClick={() => go('now')}>See what fits now</button></div></section>
-    )}
+    </> : !v.paused.length && <p className="empty">Nothing running or paused.</p>}
     {v.paused.length > 0 && <section>
       <h3>Paused</h3>
       <div className="list">{v.paused.map((t) => (
         <div className="card line" key={t.id}><Icon name="pause" /><span className="grow">{t.title}<Progress t={t} now={now} /></span><small>{t.run ? `${Math.ceil(blockLeft(t, now) / 60_000)}m left` : `${dur(minutesDone(t))} of ${dur(t.minutes)}`}</small>
-          <button className="btn small" aria-label={`Resume ${t.title}`} onClick={() => a.start(t)}>Resume</button></div>
+          <button className={`btn small ${v.running ? '' : 'green'}`} aria-label={`Resume ${t.title}`} onClick={() => a.start(t)}>Resume</button></div>
       ))}</div>
     </section>}
     <section className="card line count"><b>{v.blocksToday}</b>

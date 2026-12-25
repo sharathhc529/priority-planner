@@ -18,6 +18,7 @@ import { VERSION } from './about';
 import type { Access } from './google';
 import type { DriveFileStore, SyncState } from './store/driveFile';
 import { AboutSheet } from './screens/AboutSheet';
+import { canSendFeedback, FeedbackSheet } from './screens/FeedbackSheet';
 import { AlertSheet } from './screens/AlertSheet';
 import type { DriveStore } from './screens/DriveCard';
 import { DataSheet } from './screens/DataSheet';
@@ -103,13 +104,14 @@ function useActions(items: Item[], store: Store, go: (t: Tab) => void) {
   };
 }
 
-export function App({ store, name, onLeave, demo, askCalendar, drive, onSignIn, own, notice }: { drive?: DriveStore; store: Store; name?: string; onLeave?: (force?: boolean) => Promise<void> | void; onSignIn?: () => void; notice?: string; own?: DriveFileStore; demo?: boolean; askCalendar?: () => Promise<Access> }) {
+export function App({ store, name, onLeave, demo, askCalendar, drive, onSignIn, own, notice, email }: { drive?: DriveStore; store: Store; name?: string; onLeave?: (force?: boolean) => Promise<void> | void; onSignIn?: () => void; notice?: string; email?: string; own?: DriveFileStore; demo?: boolean; askCalendar?: () => Promise<Access> }) {
   const [items, setItems] = useState<Item[] | null>(null);
   const [error, setError] = useState('');
   const [tab, setTab] = useState<Tab>(readTab);
   const [data, setData] = useState(false);
   const [bell, setBell] = useState(false);
   const [about, setAbout] = useState(false);
+  const [talk, setTalk] = useState(false);
   const [sync, setSync] = useState<SyncState | null>(null);
   useEffect(() => own?.status(setSync), [own]);
   const [now, setNow] = useState(Date.now());
@@ -154,6 +156,7 @@ export function App({ store, name, onLeave, demo, askCalendar, drive, onSignIn, 
           <small>{store.mode === 'drive' ? (sync?.state === 'saved' ? 'Saved in your Google Drive' : sync?.state === 'saving' ? 'Saving to your Google Drive' : 'Waiting to sync') : store.mode === 'cloud' ? 'Google Drive, backup and account' : onSignIn ? 'On this device only. Sign in to sync' : 'Backup and deleted tasks'}</small>
         </button>
         <button className="version" onClick={() => setAbout(true)}>{up.next ? `Update to ${up.next.version}` : `About, version ${VERSION}`}</button>
+        {canSendFeedback && !demo && <button className="version" onClick={() => setTalk(true)}>Send feedback</button>}
       </nav>
       <main>
         {error && <p className="note warn" role="alert">{error}</p>}
@@ -173,7 +176,8 @@ export function App({ store, name, onLeave, demo, askCalendar, drive, onSignIn, 
       </main>
       {a.form && <TaskForm key={a.form.task?.id ?? 'new'} {...a.form} a={a} cal={cal} now={now} full={v.priority.length >= MAX_PRIORITY} />}
       {a.asking && <CapSheet task={a.asking} v={v} now={now} a={a} />}
-      {about && <AboutSheet up={up} close={() => setAbout(false)} />}
+      {about && <AboutSheet up={up} close={() => setAbout(false)} feedback={canSendFeedback && !demo ? () => { setAbout(false); setTalk(true); } : undefined} />}
+      {talk && <FeedbackSheet close={() => setTalk(false)} name={name} email={email} />}
       {bell && <AlertSheet al={al} close={() => setBell(false)} calendar={cal.available} />}
       {data && <DataSheet items={items} a={a} close={() => setData(false)} mode={store.mode} onLeave={onLeave} demo={demo} drive={drive} onSignIn={onSignIn} sync={sync} />}
       <div className="toasts" role="status">
