@@ -53,7 +53,7 @@ The form in the app posts to a Google Apps Script that emails the owner, always 
 2. Run `start` once and allow it. It can only send email and read public web pages.
 3. **Deploy > New deployment > Web app**, run as you, open to anyone. Put its address in the GitHub variable `VITE_FEEDBACK_URL`, or in `.github/workflows/deploy.yml`.
 
-**Spam:** more than 8 attempts in 10 minutes closes that form for 24 hours. One email that tries more than 3 times as a guest, or sends more than 5 messages, is blocked by itself for 24 hours. Each form also takes at most 40 a day, and news 6,000 lookups. You get one email when a form is paused. Apps Script doesn't reveal a visitor's IP address, so blocking one would need something in front of it, such as a Cloudflare Worker.
+**Spam:** more than 8 attempts in 10 minutes closes that form for 24 hours. One email that tries more than 3 times as a guest, or sends more than 5 messages, is blocked by itself for 24 hours. Each form also takes at most 40 a day, and news 6,000 lookups. Each block sends the owner an email listing who tried, in a thread called "Priority Planner security". Apps Script doesn't reveal a visitor's IP address, so blocking one would need something in front of it, such as a Cloudflare Worker.
 
 ## Releasing a version
 
