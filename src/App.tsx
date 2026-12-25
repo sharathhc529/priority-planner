@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Item, Quad, Store, Task } from './types';
 import { between, BLOCK, blockLeft, isRunning, isTask, MAX_PRIORITY, pauseRun, stopRun, views } from './logic';
 import { useAlerts, type Alerts } from './alerts';
+import { useUpdate } from './update';
 import { useCalendar, type Calendar } from './calendar';
 import { isSample } from './sample';
 import { Icon } from './Icon';
@@ -125,6 +126,8 @@ export function App({ store, name, onLeave, demo, askCalendar, drive, onSignIn, 
   const a = useActions(items ?? [], store, go);
   const cal = useCalendar(items ?? NONE, store, askCalendar);
   const al = useAlerts(items ?? NONE, now, demo);
+  const up = useUpdate(al.announce, demo || import.meta.env.DEV);
+  const [later, setLater] = useState(false);
   const live = Boolean(v.running);
   useEffect(() => {
     const tick = () => setNow(Date.now());
@@ -150,11 +153,13 @@ export function App({ store, name, onLeave, demo, askCalendar, drive, onSignIn, 
           <b>{name ?? 'This device only'}</b>
           <small>{store.mode === 'drive' ? (sync?.state === 'saved' ? 'Saved in your Google Drive' : sync?.state === 'saving' ? 'Saving to your Google Drive' : 'Waiting to sync') : store.mode === 'cloud' ? 'Google Drive, backup and account' : onSignIn ? 'On this device only. Sign in to sync' : 'Backup and deleted tasks'}</small>
         </button>
-        <button className="version" onClick={() => setAbout(true)}>About, version {VERSION}</button>
+        <button className="version" onClick={() => setAbout(true)}>{up.next ? `Update to ${up.next.version}` : `About, version ${VERSION}`}</button>
       </nav>
       <main>
         {error && <p className="note warn" role="alert">{error}</p>}
         {own && sync && (sync.state === 'waiting' || sync.state === 'error') && <div className="note demo"><span className={sync.message ? 'warn' : ''}>{sync.message || 'Saved on this device. Tap Sync to update your Google Drive.'}</span><button className="link" onClick={() => void own.reconnect()}>Sync</button></div>}
+        {up.next && !later && <div className="note update" role="status"><b>Version {up.next.version} is out</b>{up.next.changes.length > 0 && <span>{up.next.changes.join('. ')}.</span>}
+          <div className="row"><button className="btn green" onClick={up.install}>Update now</button><button className="btn quiet" onClick={() => setLater(true)}>Later</button></div></div>}
         {notice && <p className="note warn" role="alert">{notice}</p>}
         {(cal.error || (cal.waiting > 0 && !cal.ready())) && <div className="note demo"><span className={cal.error ? 'warn' : ''}>{cal.error || `${cal.waiting} change${cal.waiting > 1 ? 's' : ''} waiting for Google Calendar.`}</span><button className="link" onClick={cal.connect}>{cal.error ? 'Try again' : 'Update'}</button></div>}
         {demo && samples.length > 0 && <div className="note demo"><span>Sample tasks, to try it out.</span><button className="link" onClick={clearSample}>Clear them</button></div>}
@@ -168,7 +173,7 @@ export function App({ store, name, onLeave, demo, askCalendar, drive, onSignIn, 
       </main>
       {a.form && <TaskForm key={a.form.task?.id ?? 'new'} {...a.form} a={a} cal={cal} now={now} full={v.priority.length >= MAX_PRIORITY} />}
       {a.asking && <CapSheet task={a.asking} v={v} now={now} a={a} />}
-      {about && <AboutSheet close={() => setAbout(false)} />}
+      {about && <AboutSheet up={up} close={() => setAbout(false)} />}
       {bell && <AlertSheet al={al} close={() => setBell(false)} calendar={cal.available} />}
       {data && <DataSheet items={items} a={a} close={() => setData(false)} mode={store.mode} onLeave={onLeave} demo={demo} drive={drive} onSignIn={onSignIn} sync={sync} />}
       <div className="toasts" role="status">

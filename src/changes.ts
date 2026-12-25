@@ -1,0 +1,9 @@
+/** Newest first. Add an entry whenever the version in package.json changes. */
+export const CHANGES: [string, string[]][] = [
+  ['2.1.0', ['Tells you when a new version is out, and updates with one tap']],
+  ['2.0.0', ['Anyone can use it: sign in with Google, or start as a guest', 'Each person\'s tasks are saved in their own Google Drive', 'Guest tasks come along when you sign in', 'Signing out clears the device']],
+  ['1.3.0', ['Hourly copy to Google Drive, in any account you choose']],
+  ['1.2.0', ['Pause keeps the time left in a block', '+5, +15 and +30 minute buttons', 'New versions show up straight away']],
+  ['1.1.0', ['Chart tab: tasks by importance and urgency', 'Drag to reorder, and a clock face for times', 'Google Calendar sync', 'Reminders with a knock', 'Done tab with bulk delete', 'Completion bar on each task']],
+  ['1.0.0', ['Now, Priority, Doing and Stored', 'Same tasks on phone and web', 'Backup and restore']],
+];

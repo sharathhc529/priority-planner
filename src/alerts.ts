@@ -93,6 +93,16 @@ export function useAlerts(items: Item[], now: number, demo?: boolean) {
       if (pref.sound) knock();
     },
     toggleSound() { save({ ...pref, sound: !pref.sound }); if (!pref.sound) knock(); },
+    /** A notice of its own, sent once per key across tabs. */
+    announce(title: string, body: string, key: string) {
+      if (!pref.on) return;
+      let done: string[] = [];
+      try { done = JSON.parse(localStorage.getItem(SENT) ?? '[]'); } catch { /* tell again */ }
+      if (done.includes(key)) return;
+      try { localStorage.setItem(SENT, JSON.stringify([...done, key].slice(-200))); } catch { /* fine */ }
+      const heard = pref.sound && knock();
+      void show(title, body, key, heard || !pref.sound).catch(() => {});
+    },
     test() { const heard = pref.sound && knock(); void show('Knock, knock', 'Reminders will look like this.', 'test', heard || !pref.sound).catch(() => {}); },
   };
 }

@@ -70,6 +70,7 @@ a.btn{text-decoration:none;color:inherit}
 .note{padding:12px 14px;background:var(--sand);border-radius:11px;font-size:13px;color:var(--soft)}
 .demo .link{flex:none}
 .demo{gap:12px;display:flex;justify-content:space-between;align-items:center;padding-block:0}
+.update{display:flex;flex-direction:column;gap:4px;background:var(--pale);color:var(--deep)}.update .row{margin-top:8px}
 .dashed{min-height:46px;border:1.5px dashed var(--dash);border-radius:12px;color:var(--mute);font-weight:500;display:flex;align-items:center;justify-content:center;gap:8px}
 .tall{min-height:50px}
 .slots{display:flex;gap:6px}.slots i{flex:1;height:4px;border-radius:2px;background:var(--line)}.slots .on{background:var(--green)}

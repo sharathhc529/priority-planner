@@ -6,7 +6,7 @@ export function AlertSheet({ al, close, calendar }: { al: Alerts; close: () => v
   return (
     <Sheet label="Reminders" close={close}>
       <div className="top"><button className="mini" aria-label="Close" onClick={close}><Icon name="close" /></button><b>Reminders</b></div>
-      <label className="pick"><input type="checkbox" checked={al.on} onChange={al.toggle} /><span><b>Remind me on this device</b><small>When a block ends, 30 min before a deadline, 10 min before a meeting, and at the time itself</small></span></label>
+      <label className="pick"><input type="checkbox" checked={al.on} onChange={al.toggle} /><span><b>Remind me on this device</b><small>When a block ends, 30 min before a deadline, 10 min before a meeting, at the time itself, and when a new version is out</small></span></label>
       <label className="pick"><input type="checkbox" checked={al.sound} onChange={al.toggleSound} /><span><b>Knock sound</b><small>Three short knocks</small></span></label>
       {al.on && al.can && al.permission !== 'granted' && <p className="warn">Notifications are blocked for this site, so you'll only hear the knock while the app is open. Allow them in your browser's site settings.</p>}
       <button className="btn full" onClick={al.test}>Try it</button>
