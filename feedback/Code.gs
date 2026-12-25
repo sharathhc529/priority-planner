@@ -1,12 +1,12 @@
 /**
- * Receives feedback and guest names from the app and emails them to the owner, each kind in one Gmail thread, with a third for blocked spam.
+ * Receives feedback from the app and emails it to the owner in one Gmail thread, with a second for blocked spam.
  * News.gs finds headlines. Runs as the owner, with permission only to send email and to read public web pages. See SETUP.md.
  */
 const OWNER = 'YOUR_EMAIL';
 const MIN = 60000, HOUR = 60 * MIN;
 // More than "burst" in 10 minutes looks like spam: that form stops for 24 hours. So does one email that keeps trying.
 const BLOCK = 24 * HOUR;
-const LIMITS = { feedback: { burst: 8, day: 40, same: 5 }, guest: { burst: 8, day: 40, same: 3 } };
+const LIMITS = { feedback: { burst: 8, day: 40, same: 5 } };
 const EMAIL = /^[^@<>,;:"()\s]+@[^@<>,;:"()\s]+\.[^@<>,;:"()\s]+$/;
 
 function doPost(e) {
@@ -15,13 +15,15 @@ function doPost(e) {
     if (data.kind === 'news') return ContentService.createTextOutput(JSON.stringify(news(data))).setMimeType(ContentService.MimeType.JSON);
     // "website" is hidden from people. Only bots fill it in.
     if (data.website) return answer(true);
-    const kind = data.kind === 'guest' ? 'guest' : 'feedback';
+    // Older versions sent guests' names. They are thrown away.
+    if (data.kind === 'guest') return answer(true);
+    const kind = 'feedback';
     // Checked first, so a flood costs almost nothing.
     if (CacheService.getScriptCache().get('stop-' + kind)) return answer(false, 'busy');
     const line = (v, max) => clean(v, max).replace(/\s+/g, ' ');
     const from = EMAIL.test(clean(data.email, 120)) ? clean(data.email, 120) : '';
     const name = line(data.name, 80), message = clean(data.message, 2000);
-    if (kind === 'guest' ? !name || !from : !message) return answer(false, 'empty');
+    if (!message) return answer(false, 'empty');
     const lock = LockService.getScriptLock();
     lock.waitLock(15000);
     try {
@@ -33,17 +35,11 @@ function doPost(e) {
         const times = (was.times || []).filter((t) => t > Date.now() - BLOCK).concat(Date.now());
         // This email alone is blocked. Everyone else can carry on.
         const until = times.length > LIMITS[kind].same ? Date.now() + BLOCK : 0;
-        store.setProperty(seen, JSON.stringify({ times: until ? [] : times, until: until, noted: was.noted }));
+        store.setProperty(seen, JSON.stringify({ times: until ? [] : times, until: until }));
         if (until) { alarm(kind, 'One email kept trying: ' + times.length + ' times in 24 hours. Only that email is blocked.', until, times.map((t) => [t, from])); return answer(false, 'busy'); }
       }
       if (!allowed(kind, from)) return answer(false, 'busy');
-      if (kind === 'feedback') send('feedback', [message, '', '--', name || 'No name given', from || 'No email given', 'Version ' + (line(data.version, 20) || '?'), line(data.device, 40)].join('\n'), from);
-      // The same email is only noted once.
-      else if (!was.noted) {
-        const place = [line(data.city, 80), line(data.country, 80)].filter(String).join(', ');
-        send('guest', ['New guest: ' + name, from, place || 'City not shared'].join('\n'), from);
-        store.setProperty(seen, JSON.stringify({ times: [Date.now()], until: 0, noted: 1 }));
-      }
+      send('feedback', [message, '', '--', name || 'No name given', from || 'No email given', 'Version ' + (line(data.version, 20) || '?'), line(data.device, 40)].join('\n'), from);
     } finally { lock.releaseLock(); }
     return answer(true);
   } catch (err) {
@@ -83,11 +79,11 @@ function rest(kind, ms) { CacheService.getScriptCache().put('stop-' + kind, '1',
 
 function send(kind, body, from) {
   const store = PropertiesService.getScriptProperties();
-  const key = { guest: 'guestThread', alarm: 'alarmThread' }[kind] || 'thread', thread = store.getProperty(key);
+  const key = kind === 'alarm' ? 'alarmThread' : 'thread', thread = store.getProperty(key);
   const post = (threadId) => {
     const lines = [
       'To: ' + OWNER,
-      'Subject: ' + (threadId ? 'Re: ' : '') + ({ guest: 'Priority Planner guests', alarm: 'Priority Planner security' }[kind] || 'Priority Planner feedback'),
+      'Subject: ' + (threadId ? 'Re: ' : '') + (kind === 'alarm' ? 'Priority Planner security' : 'Priority Planner feedback'),
       'MIME-Version: 1.0',
       'Content-Type: text/plain; charset=UTF-8',
       'Content-Transfer-Encoding: base64',

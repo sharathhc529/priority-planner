@@ -1,5 +1,6 @@
 /** Newest first. Add an entry whenever the version in package.json changes. */
 export const CHANGES: [string, string[]][] = [
+  ['2.6.0', ['Guests can start straight away, with no name or email']],
   ['2.5.0', ['Protection against spam in guest sign-in and feedback']],
   ['2.4.0', ['The picture and quote now show together, only when you add a task', 'New Settings button on the Now tab, where you can turn pictures and reminders on or off', 'Guests start with a name and email']],
   ['2.3.0', ['News for where you live: use your location or type your city', 'Add up to 5 of your own channels to each news section', 'Send feedback from the app']],
