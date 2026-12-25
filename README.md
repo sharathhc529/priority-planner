@@ -31,6 +31,12 @@ The web keys are not secrets: every browser that opens the app receives them. Th
 
 Tasks made in a browser before syncing was on are copied up at the first sign-in there.
 
+## Google Calendar
+
+Ticking **Add to Google Calendar** puts a deadline or meeting on a separate calendar called Priority Planner, with a phone reminder. The app asks Google only for `calendar.app.created`, so it can't see or change any other calendar. The project needs the **Google Calendar API** turned on.
+
+Google's permission lasts about an hour in a browser. After that, changes wait until you press **Update**.
+
 ## How data is kept
 
 - Tasks are at `users/{uid}/items/{id}` in Firestore, with a copy on each device for offline use.
@@ -43,5 +49,7 @@ Tasks made in a browser before syncing was on are copied up at the first sign-in
 |---|---|
 | `src/logic.ts` | What fits in the gap, blocks, dates, backups |
 | `src/App.tsx` | Actions, including the limit of three |
+| `src/calendar.ts` | Google Calendar sync |
+| `src/alerts.ts` | Reminders and the knock sound |
 | `src/screens/` | One file per screen |
 | `src/store/` | Browser storage and Firestore |

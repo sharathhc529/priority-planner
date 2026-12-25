@@ -1,4 +1,6 @@
 export type Status = 'priority' | 'stored' | 'done';
+/** A box on the priority chart. */
+export type Quad = 'do' | 'plan' | 'quick' | 'later';
 export type Kind = 'idea' | 'reminder' | 'someday';
 
 /** A finished stretch of work. */
@@ -11,6 +13,12 @@ interface Base {
   updatedAt: number;
   /** Set instead of erasing, so anything can be brought back. */
   deletedAt: number | null;
+  /** Place in its list after dragging. Without one, the list's usual order applies. */
+  pos?: number | null;
+  /** Show it on Google Calendar. calSync is what was last sent, calId the calendar it went to. */
+  cal?: boolean;
+  calSync?: string | null;
+  calId?: string | null;
 }
 
 export interface Task extends Base {
@@ -19,6 +27,8 @@ export interface Task extends Base {
   kind: Kind;
   minutes: number;
   due: number | null;
+  /** Chosen box on the chart. Without one, the task places itself. */
+  quad?: Quad | null;
   doneAt: number | null;
   blocks: Block[];
   run: { startedAt: number; minutes: number } | null;

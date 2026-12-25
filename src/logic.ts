@@ -1,4 +1,4 @@
-import type { FixedEvent, Item, Task } from './types';
+import type { FixedEvent, Item, Quad, Task } from './types';
 
 export const MAX_PRIORITY = 3;
 export const BLOCK = 15;
@@ -8,6 +8,18 @@ export const startOfDay = (t: number) => new Date(t).setHours(0, 0, 0, 0);
 export const isTask = (i: Item): i is Task => i.type === 'task';
 export const isEvent = (i: Item): i is FixedEvent => i.type === 'event';
 
+/** Sort key: where it was dragged to, or oldest first in Priority and newest first in Stored. */
+export const place = (t: Task) => t.pos ?? (t.status === 'priority' ? t.createdAt : -t.updatedAt);
+/** A sort key that falls between two neighbours. */
+export const between = (a: Task | null, b: Task | null) => (a && b ? (place(a) + place(b)) / 2 : a ? place(a) + 60_000 : b ? place(b) - 60_000 : 0);
+
+/** Where a task sits on the chart: the chosen box, or one worked out from its list and deadline. */
+export const quadOf = (t: Task, now: number): Quad => {
+  if (t.quad) return t.quad;
+  const urgent = t.due !== null && t.due - now < 48 * 60 * MIN;
+  return t.status === 'priority' ? (urgent ? 'do' : 'plan') : urgent ? 'quick' : 'later';
+};
+
 export const minutesDone = (t: Task) => t.blocks.reduce((n, b) => n + b.min, 0);
 /** Time still needed. Never below one block, so an overrun task still asks for a real slot. */
 export const minutesLeft = (t: Task) => Math.max(Math.min(BLOCK, t.minutes), t.minutes - minutesDone(t));
@@ -15,14 +27,14 @@ export const minutesLeft = (t: Task) => Math.max(Math.min(BLOCK, t.minutes), t.m
 export function views(items: Item[], now: number) {
   const live = items.filter((i) => !i.deletedAt);
   const tasks = live.filter(isTask);
-  const priority = tasks.filter((t) => t.status === 'priority').sort((a, b) => a.createdAt - b.createdAt);
+  const priority = tasks.filter((t) => t.status === 'priority').sort((a, b) => place(a) - place(b));
   const events = live.filter(isEvent).filter((e) => e.at > now && startOfDay(e.at) === startOfDay(now)).sort((a, b) => a.at - b.at);
   const today = startOfDay(now);
   return {
     priority,
     running: priority.find((t) => t.run) ?? null,
     paused: priority.filter((t) => !t.run && t.blocks.length > 0),
-    stored: tasks.filter((t) => t.status === 'stored').sort((a, b) => b.updatedAt - a.updatedAt),
+    stored: tasks.filter((t) => t.status === 'stored').sort((a, b) => place(a) - place(b)),
     done: tasks.filter((t) => t.status === 'done').sort((a, b) => (b.doneAt ?? b.updatedAt) - (a.doneAt ?? a.updatedAt)),
     events,
     blocksToday: items.filter(isTask).flatMap((t) => t.blocks).filter((b) => b.at >= today).length,
@@ -34,13 +46,12 @@ export function views(items: Item[], now: number) {
   };
 }
 
-/** Picks what to do next: tasks that fit before the next fixed event, soonest deadline first. */
+/** Picks what to do next: tasks that fit before the next fixed event, soonest deadline first, then the order they were dragged into. */
 export function suggest(priority: Task[], events: FixedEvent[], now: number, skip = 0) {
   const gap = events[0] ? Math.floor((events[0].at - now) / MIN) : null;
-  const byDue = (a: Task, b: Task) => (a.due ?? Infinity) - (b.due ?? Infinity) || a.createdAt - b.createdAt;
   const idle = priority.filter((t) => !t.run);
   const fits = (t: Task) => gap === null || minutesLeft(t) <= gap;
-  const order = [...idle.filter(fits).sort((a, b) => (a.due === b.due ? a.createdAt - b.createdAt : byDue(a, b))), ...idle.filter((t) => !fits(t)).sort((a, b) => minutesLeft(a) - minutesLeft(b))];
+  const order = [...idle.filter(fits).sort((a, b) => (a.due === b.due ? place(a) - place(b) : (a.due ?? Infinity) - (b.due ?? Infinity))), ...idle.filter((t) => !fits(t)).sort((a, b) => minutesLeft(a) - minutesLeft(b))];
   const task = order.length ? order[skip % order.length] : null;
   return { task, gap, next: events[0] ?? null, fits: task ? fits(task) : false, count: order.length };
 }
@@ -57,7 +68,7 @@ export const dur = (m: number) => {
   return h ? (r ? `${h}h ${r}m` : `${h}h`) : `${r}m`;
 };
 export const about = (t: Task) => `About ${minutesLeft(t) < 60 ? `${minutesLeft(t)} min` : dur(minutesLeft(t))}`;
-export const clock = (t: number) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+export const clock = (t: number) => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).toLowerCase();
 export const heading = (t: number) =>
   `${new Date(t).toLocaleDateString('en-GB', { weekday: 'long' })}, ${new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).toLowerCase()}`;
 export function dueText(due: number, now: number) {
