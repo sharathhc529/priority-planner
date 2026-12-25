@@ -1,0 +1,23 @@
+import { useState } from 'react';
+import type { Actions, ScreenProps } from '../App';
+import type { Task } from '../types';
+import { about, dueText } from '../logic';
+import { Sheet } from '../Sheet';
+
+export function CapSheet({ task, v, now, a }: { task: Task; v: ScreenProps['v']; now: number; a: Actions }) {
+  // Offers the least pressing one first: not running, and no deadline.
+  const [id, setId] = useState(() => [...v.priority].sort((x, y) => Number(!!x.run) - Number(!!y.run) || (y.due ?? Infinity) - (x.due ?? Infinity) || y.createdAt - x.createdAt)[0]?.id);
+  const out = v.priority.find((t) => t.id === id);
+  return (
+    <Sheet label="Priority is full" close={() => a.keepThree(task)}>
+      <h2>Priority is full</h2>
+      <p>You want to add <strong>“{task.title}”</strong>. Pick one to move to Stored and it will wait there.</p>
+      {v.priority.map((t) => (
+        <label className="pick" key={t.id}><input type="radio" name="demote" checked={id === t.id} onChange={() => setId(t.id)} />
+          <span><b>{t.title}</b><small className={t.due ? 'warn' : ''}>{t.run ? 'Running now' : t.due ? dueText(t.due, now) : `${about(t)}, no deadline`}</small></span></label>
+      ))}
+      <button className="btn green full" disabled={!out} onClick={() => out && a.swap(task, out)}>Move it to Stored</button>
+      <button className="btn quiet full" onClick={() => a.keepThree(task)}>Keep three, store the new one instead</button>
+    </Sheet>
+  );
+}

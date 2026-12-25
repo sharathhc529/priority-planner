@@ -1,0 +1,47 @@
+# Priority Planner
+
+Three tasks at a time, one 15-minute block at a time. React, TypeScript and Vite.
+
+## Run it
+
+```
+npm install
+npm run dev
+```
+
+With no Firebase keys, tasks stay in this browser. Use **Backup and deleted tasks** to copy them out.
+
+## Put it on GitHub Pages
+
+1. Create a GitHub repository and push this folder to its `main` branch, including `.github` and `package-lock.json`. Pages needs a public repository on GitHub's free plan.
+2. In **Settings > Pages**, set Source to **GitHub Actions**.
+3. Push again, or run **Publish web app** from the Actions tab. The address appears on that run.
+4. On Android, open the address in Chrome and choose **Add to Home screen**.
+
+## Turn on syncing
+
+1. Create a project in the [Firebase console](https://console.firebase.google.com), signed in with the Google account that should own the data.
+2. **Authentication > Sign-in method:** turn on Google. Under **Settings > Authorized domains**, add `YOUR_NAME.github.io`.
+3. **Firestore Database:** create one in production mode, in a region near you (Mumbai is `asia-south1`).
+4. **Firestore > Rules:** paste `firestore.rules`, put your email in place of `YOUR_EMAIL`, and publish.
+5. **Project settings > Your apps:** add a web app. Copy its four values into GitHub under **Settings > Secrets and variables > Actions > Variables**, using the names in `.env.example`. For local work, copy that file to `.env`.
+6. Run **Publish web app** again.
+
+The web keys are not secrets: every browser that opens the app receives them. The rules are what protect the tasks. A service-account key **is** a secret, so never commit one.
+
+Tasks made in a browser before syncing was on are copied up at the first sign-in there.
+
+## How data is kept
+
+- Tasks are at `users/{uid}/items/{id}` in Firestore, with a copy on each device for offline use.
+- Deleting sets `deletedAt`. The rules refuse real deletes.
+- Screens only know the `Store` interface in `src/types.ts`, so storage can change without touching them.
+
+## Where things are
+
+| Path | What it holds |
+|---|---|
+| `src/logic.ts` | What fits in the gap, blocks, dates, backups |
+| `src/App.tsx` | Actions, including the limit of three |
+| `src/screens/` | One file per screen |
+| `src/store/` | Browser storage and Firestore |

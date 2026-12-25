@@ -1,0 +1,37 @@
+export type Status = 'priority' | 'stored' | 'done';
+export type Kind = 'idea' | 'reminder' | 'someday';
+
+/** A finished stretch of work. */
+export interface Block { at: number; min: number }
+
+interface Base {
+  id: string;
+  title: string;
+  createdAt: number;
+  updatedAt: number;
+  /** Set instead of erasing, so anything can be brought back. */
+  deletedAt: number | null;
+}
+
+export interface Task extends Base {
+  type: 'task';
+  status: Status;
+  kind: Kind;
+  minutes: number;
+  due: number | null;
+  doneAt: number | null;
+  blocks: Block[];
+  run: { startedAt: number; minutes: number } | null;
+}
+
+/** Something at a fixed time, such as a meeting. */
+export interface FixedEvent extends Base { type: 'event'; at: number }
+
+export type Item = Task | FixedEvent;
+
+/** What a store must do. The screens know nothing else about storage. */
+export interface Store {
+  mode: 'local' | 'cloud';
+  subscribe(onItems: (items: Item[]) => void, onError: (message: string) => void): () => void;
+  put(items: Item[]): void;
+}
