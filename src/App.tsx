@@ -16,6 +16,7 @@ import { CapSheet } from './screens/CapSheet';
 import { VERSION } from './about';
 import { AboutSheet } from './screens/AboutSheet';
 import { AlertSheet } from './screens/AlertSheet';
+import type { DriveStore } from './screens/DriveCard';
 import { DataSheet } from './screens/DataSheet';
 
 const TABS = [['now', 'Now'], ['priority', 'Priority'], ['doing', 'Doing'], ['chart', 'Chart'], ['stored', 'Stored'], ['done', 'Done']] as const;
@@ -99,7 +100,7 @@ function useActions(items: Item[], store: Store, go: (t: Tab) => void) {
   };
 }
 
-export function App({ store, name, onLeave, demo, askCalendar }: { store: Store; name?: string; onLeave?: () => void; demo?: boolean; askCalendar?: () => Promise<string> }) {
+export function App({ store, name, onLeave, demo, askCalendar, drive }: { drive?: DriveStore; store: Store; name?: string; onLeave?: () => void; demo?: boolean; askCalendar?: () => Promise<string> }) {
   const [items, setItems] = useState<Item[] | null>(null);
   const [error, setError] = useState('');
   const [tab, setTab] = useState<Tab>(readTab);
@@ -143,7 +144,7 @@ export function App({ store, name, onLeave, demo, askCalendar }: { store: Store;
         ))}
         <button className="account" onClick={() => setData(true)}>
           <b>{name ?? 'This device only'}</b>
-          <small>{store.mode === 'cloud' ? 'Same tasks on phone and web' : 'Backup and deleted tasks'}</small>
+          <small>{store.mode === 'cloud' ? 'Google Drive, backup and deleted tasks' : 'Backup and deleted tasks'}</small>
         </button>
         <button className="version" onClick={() => setAbout(true)}>About, version {VERSION}</button>
       </nav>
@@ -163,7 +164,7 @@ export function App({ store, name, onLeave, demo, askCalendar }: { store: Store;
       {a.asking && <CapSheet task={a.asking} v={v} now={now} a={a} />}
       {about && <AboutSheet close={() => setAbout(false)} />}
       {bell && <AlertSheet al={al} close={() => setBell(false)} calendar={cal.available} />}
-      {data && <DataSheet items={items} a={a} close={() => setData(false)} cloud={store.mode === 'cloud'} onLeave={onLeave} demo={demo} />}
+      {data && <DataSheet items={items} a={a} close={() => setData(false)} cloud={store.mode === 'cloud'} onLeave={onLeave} demo={demo} drive={drive} />}
       <div className="toasts" role="status">
         {a.toast && <div className="toast"><span>{a.toast.text}</span>{a.toast.undo && <button onClick={a.undo}>Undo</button>}</div>}
       </div>

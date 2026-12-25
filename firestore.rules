@@ -4,8 +4,8 @@ service cloud.firestore {
     // Only one Google account can use this. Put your address in place of YOUR_EMAIL
     // when you paste this into the Firebase console; keep it out of a public repo. Nothing can be erased:
     // the app marks an item with deletedAt instead.
-    match /users/{uid}/items/{id} {
-      allow read, create, update: if request.auth != null && request.auth.uid == uid
+    match /users/{uid}/{kind}/{id} {
+      allow read, create, update: if kind in ['items', 'settings'] && request.auth != null && request.auth.uid == uid
         && request.auth.token.email == 'YOUR_EMAIL' && request.auth.token.email_verified;
       allow delete: if false;
     }

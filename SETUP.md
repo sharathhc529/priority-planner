@@ -37,6 +37,12 @@ Ticking **Add to Google Calendar** puts a deadline or meeting on a separate cale
 
 Google's permission lasts about an hour in a browser. After that, changes wait until you press **Update**.
 
+## Google Drive
+
+**Connect Google Drive** lets you choose any Google account, once. The app makes a "Priority Planner" folder there with one sheet, and shares that sheet with the project's `task-backup` helper. An hourly job in the private backup repository then fills it in. The app asks only for `drive.file`, so it can't see anything else in that Drive. The project needs the **Google Drive API** and **Google Sheets API** turned on.
+
+To stop it, remove the helper from the sheet's sharing list, or delete the folder.
+
 ## How data is kept
 
 - Tasks are at `users/{uid}/items/{id}` in Firestore, with a copy on each device for offline use.
