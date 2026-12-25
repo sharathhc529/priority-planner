@@ -41,6 +41,14 @@ Google's permission lasts about an hour in a browser. After that, changes wait u
 
 To stop it, remove the helper from the sheet's sharing list, or delete the folder.
 
+## Releasing a version
+
+1. Raise `version` in `package.json`, and in `README.md`.
+2. Add an entry at the top of `src/changes.ts`.
+3. Push to `main`. Open copies of the app notice within about 15 minutes and offer to update.
+
+A push without a new version number goes live quietly.
+
 ## Who can sign in
 
 - **The owner**, named in `firestore.rules`, uses this project's Firestore.
