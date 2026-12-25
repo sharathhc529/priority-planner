@@ -3,7 +3,7 @@ import { keepChoice, lastChoice, type Calendar } from '../calendar';
 import { Sortable } from '../Sortable';
 import { TimeField } from '../TimeField';
 import type { ScreenProps } from '../App';
-import { about, clock, dueText, dur, heading, minutesLeft, MAX_PRIORITY, newEvent, suggest } from '../logic';
+import { about, blockLeft, clock, dueText, dur, heading, minutesLeft, MAX_PRIORITY, newEvent, suggest } from '../logic';
 import { Icon } from '../Icon';
 import { Running } from './Doing';
 import { Progress } from '../Progress';
@@ -27,7 +27,7 @@ export function NowScreen({ v, now, a, go, cal, al, openBell }: ScreenProps) {
           <h3>Doing <small>{v.running ? '1 running' : 'Paused'}</small></h3>
           <div className="list">
             {v.running && <Running t={v.running} now={now} a={a} />}
-            {v.paused.map((t) => <div className="card line" key={t.id}><Icon name="pause" /><span className="grow">{t.title}<Progress t={t} now={now} /></span><small>{t.blocks.length} block{t.blocks.length > 1 && 's'}</small>
+            {v.paused.map((t) => <div className="card line" key={t.id}><Icon name="pause" /><span className="grow">{t.title}<Progress t={t} now={now} /></span><small>{t.run ? `${Math.ceil(blockLeft(t, now) / 60_000)}m left` : `${t.blocks.length} block${t.blocks.length > 1 ? 's' : ''}`}</small>
               <button className="btn small" aria-label={`Resume ${t.title}`} onClick={() => a.start(t)}>Resume</button></div>)}
           </div>
         </section>}

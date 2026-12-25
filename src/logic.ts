@@ -20,11 +20,17 @@ export const quadOf = (t: Task, now: number): Quad => {
   return t.status === 'priority' ? (urgent ? 'do' : 'plan') : urgent ? 'quick' : 'later';
 };
 
+/** Paused means the clock is stopped, with the rest of the block kept. */
+export const isRunning = (t: Task) => Boolean(t.run && t.run.held == null);
+/** Milliseconds used of the block under way. */
+export const used = (t: Task, now: number) => (t.run ? Math.min(t.run.minutes * MIN, Math.max(0, t.run.held ?? now - t.run.startedAt)) : 0);
+export const blockLeft = (t: Task, now: number) => (t.run ? t.run.minutes * MIN - used(t, now) : 0);
+export const pauseRun = (t: Task, now: number): Task => (isRunning(t) ? (blockLeft(t, now) > 0 ? { ...t, run: { ...t.run!, held: used(t, now) } } : stopRun(t, now)) : t);
+
 export const minutesDone = (t: Task) => t.blocks.reduce((n, b) => n + b.min, 0);
 /** Share of the estimate already worked, from 0 to 100. A running block counts as it goes. */
 export const progress = (t: Task, now: number) => {
-  const run = t.run ? Math.min(t.run.minutes, Math.max(0, (now - t.run.startedAt) / MIN)) : 0;
-  return Math.min(100, Math.round(((minutesDone(t) + run) / Math.max(1, t.minutes)) * 100));
+  return Math.min(100, Math.round(((minutesDone(t) + used(t, now) / MIN) / Math.max(1, t.minutes)) * 100));
 };
 /** Time still needed. Never below one block, so an overrun task still asks for a real slot. */
 export const minutesLeft = (t: Task) => Math.max(Math.min(BLOCK, t.minutes), t.minutes - minutesDone(t));
@@ -37,8 +43,8 @@ export function views(items: Item[], now: number) {
   const today = startOfDay(now);
   return {
     priority,
-    running: priority.find((t) => t.run) ?? null,
-    paused: priority.filter((t) => !t.run && t.blocks.length > 0),
+    running: priority.find(isRunning) ?? null,
+    paused: priority.filter((t) => !isRunning(t) && (t.run || t.blocks.length > 0)),
     stored: tasks.filter((t) => t.status === 'stored').sort((a, b) => place(a) - place(b)),
     done: tasks.filter((t) => t.status === 'done').sort((a, b) => (b.doneAt ?? b.updatedAt) - (a.doneAt ?? a.updatedAt)),
     events,
@@ -54,7 +60,7 @@ export function views(items: Item[], now: number) {
 /** Picks what to do next: tasks that fit before the next fixed event, soonest deadline first, then the order they were dragged into. */
 export function suggest(priority: Task[], events: FixedEvent[], now: number, skip = 0) {
   const gap = events[0] ? Math.floor((events[0].at - now) / MIN) : null;
-  const idle = priority.filter((t) => !t.run);
+  const idle = priority.filter((t) => !isRunning(t));
   const fits = (t: Task) => gap === null || minutesLeft(t) <= gap;
   const order = [...idle.filter(fits).sort((a, b) => (a.due === b.due ? place(a) - place(b) : (a.due ?? Infinity) - (b.due ?? Infinity))), ...idle.filter((t) => !fits(t)).sort((a, b) => minutesLeft(a) - minutesLeft(b))];
   const task = order.length ? order[skip % order.length] : null;
@@ -64,7 +70,7 @@ export function suggest(priority: Task[], events: FixedEvent[], now: number, ski
 /** Ends the running block and records it. Under a minute doesn't count as a block. */
 export function stopRun(t: Task, now: number): Task {
   if (!t.run) return t;
-  const min = Math.min(t.run.minutes, Math.round((now - t.run.startedAt) / MIN));
+  const min = Math.round(used(t, now) / MIN);
   return { ...t, run: null, blocks: min >= 1 ? [...t.blocks, { at: now, min }] : t.blocks };
 }
 

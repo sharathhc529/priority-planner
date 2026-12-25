@@ -123,6 +123,7 @@ input[type=checkbox]{width:20px;height:20px;min-height:0;padding:0;margin:0;acce
 .bar{height:5px;border-radius:3px;background:#44684F;margin-top:16px;overflow:hidden}.bar i{display:block;height:100%;background:var(--mint)}
 .pale{background:var(--bg);border-color:var(--bg);color:var(--ink)}
 .line-btn{background:none;border:1.5px solid #5E7F69;color:var(--bg)}
+.run .plus{flex:none;min-width:54px;padding:0 8px;font-variant-numeric:tabular-nums}
 .run .full{margin-top:8px}
 .count b{font:700 26px/1 var(--display);color:var(--green)}.count strong{font-weight:600}
 

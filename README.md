@@ -1,12 +1,12 @@
 # Priority Planner
 
-**Version 1.1.0** · [Open the app](https://sharathhc529.github.io/priority-planner/)
+**Version 1.2.0** · [Open the app](https://sharathhc529.github.io/priority-planner/)
 
 A small task planner: three priorities at a time, one 15-minute block at a time. It's a web app, so it runs in the browser and can be added to a phone's home screen.
 
 - **Now:** what you're doing, what's next, and what's ahead today
 - **Priority:** three tasks at most, dragged into any order
-- **Doing:** a 15-minute timer
+- **Doing:** a 15-minute timer you can pause or extend
 - **Chart:** every open task by importance and urgency
 - **Stored:** everything that isn't for today
 - **Done:** finished tasks, kept until you delete them
