@@ -1,5 +1,6 @@
 /** Newest first. Add an entry whenever the version in package.json changes. */
 export const CHANGES: [string, string[]][] = [
+  ['2.6.2', ['Feedback includes your name and email, so you can get a reply']],
   ['2.6.1', ['Send feedback without giving an email']],
   ['2.6.0', ['Guests can start straight away, with no name or email']],
   ['2.5.0', ['Protection against spam in guest sign-in and feedback']],

@@ -114,7 +114,7 @@ function useActions(items: Item[], store: Store, go: (t: Tab) => void) {
   };
 }
 
-export function App({ store, name, onLeave, demo, askCalendar, drive, onSignIn, own, notice }: { drive?: DriveStore; store: Store; name?: string; onLeave?: (force?: boolean) => Promise<void> | void; onSignIn?: () => void; notice?: string; own?: DriveFileStore; demo?: boolean; askCalendar?: () => Promise<Access> }) {
+export function App({ store, name, onLeave, demo, askCalendar, drive, onSignIn, own, notice, email }: { email?: string; drive?: DriveStore; store: Store; name?: string; onLeave?: (force?: boolean) => Promise<void> | void; onSignIn?: () => void; notice?: string; own?: DriveFileStore; demo?: boolean; askCalendar?: () => Promise<Access> }) {
   const [items, setItems] = useState<Item[] | null>(null);
   const [error, setError] = useState('');
   const [tab, setTab] = useState<Tab>(readTab);
@@ -188,7 +188,7 @@ export function App({ store, name, onLeave, demo, askCalendar, drive, onSignIn, 
       {a.form && <TaskForm key={a.form.task?.id ?? 'new'} {...a.form} a={a} cal={cal} now={now} full={v.priority.length >= MAX_PRIORITY} />}
       {a.asking && <CapSheet task={a.asking} v={v} now={now} a={a} />}
       {about && <AboutSheet up={up} close={() => setAbout(false)} feedback={canSendFeedback && !demo ? () => { setAbout(false); setTalk(true); } : undefined} />}
-      {talk && <FeedbackSheet close={() => setTalk(false)} name={name} />}
+      {talk && <FeedbackSheet close={() => setTalk(false)} name={name} email={email} />}
       {bell && <AlertSheet al={al} close={() => setBell(false)} calendar={cal.available} />}
       {data && <DataSheet items={items} a={a} close={() => setData(false)} mode={store.mode} onLeave={onLeave} demo={demo} drive={drive} onSignIn={onSignIn} sync={sync} />}
       {a.moment && !a.asking && !a.form && <SparkMoment t={a.moment} close={a.endMoment} off={() => { setSparks(false); a.endMoment(); }} />}
