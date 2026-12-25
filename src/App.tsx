@@ -7,11 +7,12 @@ import { NowScreen } from './screens/Now';
 import { PriorityScreen } from './screens/Priority';
 import { DoingScreen } from './screens/Doing';
 import { StoredScreen } from './screens/Stored';
+import { DoneScreen } from './screens/Done';
 import { TaskForm } from './screens/TaskForm';
 import { CapSheet } from './screens/CapSheet';
 import { DataSheet } from './screens/DataSheet';
 
-const TABS = [['now', 'Now'], ['priority', 'Priority'], ['doing', 'Doing'], ['stored', 'Stored']] as const;
+const TABS = [['now', 'Now'], ['priority', 'Priority'], ['doing', 'Doing'], ['stored', 'Stored'], ['done', 'Done']] as const;
 export type Tab = (typeof TABS)[number][0];
 export type Actions = ReturnType<typeof useActions>;
 type Form = { task?: Task; dest?: 'priority' | 'stored' } | null;
@@ -51,6 +52,11 @@ function useActions(items: Item[], store: Store, go: (t: Tab) => void) {
     toStored(t: Task) { change('Moved to Stored', t, { ...stopRun(t, Date.now()), status: 'stored' }); },
     done(t: Task) { change('Done', t, { ...stopRun(t, Date.now()), status: 'done', doneAt: Date.now() }); },
     remove(i: Item) { change('Deleted', i, { ...(isTask(i) ? stopRun(i, Date.now()) : i), deletedAt: Date.now() }); },
+    /** Bulk delete. Undo brings back exactly these. */
+    removeMany(list: Item[]) {
+      put(...list.map((i) => ({ ...i, deletedAt: Date.now() })));
+      setToast({ text: `${list.length} deleted`, undo: list });
+    },
     restore(i: Item) {
       if (!isTask(i)) return put({ ...i, deletedAt: null });
       put({ ...i, deletedAt: null, doneAt: null, status: 'stored' });
@@ -124,6 +130,7 @@ export function App({ store, name, onLeave, demo }: { store: Store; name?: strin
         {tab === 'now' && <NowScreen {...p} />}
         {tab === 'priority' && <PriorityScreen {...p} />}
         {tab === 'doing' && <DoingScreen {...p} />}
+        {tab === 'done' && <DoneScreen {...p} />}
         {tab === 'stored' && <StoredScreen {...p} openData={() => setData(true)} />}
       </main>
       {a.form && <TaskForm key={a.form.task?.id ?? 'new'} {...a.form} a={a} full={v.priority.length >= MAX_PRIORITY} />}

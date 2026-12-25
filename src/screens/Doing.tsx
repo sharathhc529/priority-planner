@@ -40,7 +40,7 @@ export function DoingScreen({ v, now, a, go }: ScreenProps) {
     </section>}
     <section className="card line count"><b>{v.blocksToday}</b>
       <div className="grow"><strong>block{v.blocksToday !== 1 && 's'} finished today</strong><small>Two or three a day is the target</small></div>
-      {v.doneToday > 0 && <small>{v.doneToday} task{v.doneToday > 1 && 's'} done</small>}
+      {v.doneToday > 0 && <button className="link" onClick={() => go('done')}>{v.doneToday} task{v.doneToday > 1 && 's'} done</button>}
     </section>
   </>;
 }
