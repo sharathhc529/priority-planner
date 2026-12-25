@@ -1,6 +1,6 @@
 # Priority Planner
 
-**Version 2.3.0** · [Open the app](https://sharathhc529.github.io/priority-planner/)
+**Version 2.4.0** · [Open the app](https://sharathhc529.github.io/priority-planner/)
 
 A small task planner: three priorities at a time, one 15-minute block at a time. It's a web app, so it runs in the browser and can be added to a phone's home screen.
 
