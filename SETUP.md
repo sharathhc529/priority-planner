@@ -41,6 +41,16 @@ Google's permission lasts about an hour in a browser. After that, changes wait u
 
 To stop it, remove the helper from the sheet's sharing list, or delete the folder.
 
+## Feedback by email
+
+The form in the app posts to a Google Apps Script that emails the owner, always in one Gmail thread.
+
+1. At script.google.com, make a project from the two files in `feedback/`, with the owner's email in place of `YOUR_EMAIL`.
+2. Run `start` once and allow it. Its only permission is sending email.
+3. **Deploy > New deployment > Web app**, run as you, open to anyone. Put its address in the GitHub variable `VITE_FEEDBACK_URL`.
+
+It accepts at most 40 messages a day.
+
 ## Releasing a version
 
 1. Raise `version` in `package.json`, and in `README.md`.

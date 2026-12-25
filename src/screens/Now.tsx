@@ -28,7 +28,7 @@ export function NowScreen({ v, now, a, go, cal, al, openBell }: ScreenProps) {
           <div className="list">
             {v.running && <Running t={v.running} now={now} a={a} />}
             {v.paused.map((t) => <div className="card line" key={t.id}><Icon name="pause" /><span className="grow">{t.title}<Progress t={t} now={now} /></span><small>{t.run ? `${Math.ceil(blockLeft(t, now) / 60_000)}m left` : `${t.blocks.length} block${t.blocks.length > 1 ? 's' : ''}`}</small>
-              <button className="btn small" aria-label={`Resume ${t.title}`} onClick={() => a.start(t)}>Resume</button></div>)}
+              <button className={`btn small ${v.running ? '' : 'green'}`} aria-label={`Resume ${t.title}`} onClick={() => a.start(t)}>Resume</button></div>)}
           </div>
         </section>}
         {s.task ? (

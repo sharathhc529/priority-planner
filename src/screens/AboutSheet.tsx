@@ -5,7 +5,7 @@ import { Icon } from '../Icon';
 import { Privacy } from './Privacy';
 import { Sheet } from '../Sheet';
 
-export function AboutSheet({ close, up }: { close: () => void; up: Update }) {
+export function AboutSheet({ close, up, feedback }: { close: () => void; up: Update; feedback?: () => void }) {
   return (
     <Sheet label="About" close={close}>
       <div className="top"><button className="mini" aria-label="Close" onClick={close}><Icon name="close" /></button><b>About</b></div>
@@ -15,6 +15,7 @@ export function AboutSheet({ close, up }: { close: () => void; up: Update }) {
       {up.next ? <button className="btn green full" onClick={up.install}>Update to {up.next.version}</button>
         : <button className="btn full" disabled={up.checking} onClick={() => void up.check()}>{up.checking ? 'Checking…' : 'Check for a new version'}</button>}
       {up.said && <p role="status">{up.said}</p>}
+      {feedback && <button className="btn full" onClick={feedback}>Send feedback</button>}
       {CHANGES.map(([v, list]) => <div key={v}><div className="lab">{v === VERSION ? `New in ${v}` : v}</div><ul>{list.map((c) => <li key={c}>{c}</li>)}</ul></div>)}
       <Privacy />
       <a className="link" href="https://github.com/sharathhc529/priority-planner" target="_blank" rel="noreferrer">See the code on GitHub</a>
