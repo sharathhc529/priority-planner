@@ -20,8 +20,8 @@ jobs:
       - run: |
           mkdir out && mv news.json out/ && cd out
           git init -q -b news
-          git config user.name "News"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.name "Sharath Chandra"
+          git config user.email "193139490+sharathhc529@users.noreply.github.com"
           git add news.json && git commit -qm "Latest news"
           git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}" news
         env:
