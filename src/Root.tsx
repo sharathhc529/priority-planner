@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { App } from './App';
 import { BRING, localStore } from './store/local';
 import { Privacy } from './screens/Privacy';
-import { GuestForm, type Guest } from './screens/GuestForm';
+import { sendGuest, type Guest } from './guest';
+import { GuestForm } from './screens/GuestForm';
 import { sample } from './sample';
 import { askGoogle, CALENDAR, DRIVE, loadGoogle, whoIs, type Access, type Account } from './google';
 import { driveFileStore } from './store/driveFile';
@@ -37,6 +38,7 @@ function CloudRoot() {
   useEffect(() => {
     let off = () => {}, gone = false;
     void loadGoogle().catch(() => {});
+    void sendGuest();
     import('./store/firestore').then((c) => { if (!gone) { setCloud(c); off = c.watchUser(setUser); } }, () => setError('Could not load. Check your connection and reload.'));
     return () => { gone = true; off(); };
   }, []);
@@ -47,7 +49,7 @@ function CloudRoot() {
   const own = useMemo(() => (account ? driveFileStore(account, access) : null), [account]);
 
   const beGuest = (on: boolean) => { if (on) localStorage.setItem(GUEST, '1'); else [GUEST, GUEST_NAME].forEach((k) => localStorage.removeItem(k)); setGuest(on); };
-  const startGuest = (g: Guest) => { cloud?.noteGuest(g); localStorage.setItem(GUEST_NAME, g.name); setGuestName(g.name); beGuest(true); };
+  const startGuest = (g: Guest) => { void sendGuest(g); localStorage.setItem(GUEST_NAME, g.name); setGuestName(g.name); beGuest(true); };
   const signIn = async (fromGuest = false) => {
     setError(''); setBusy(true);
     try {
