@@ -2,10 +2,11 @@ import { useState } from 'react';
 import type { Actions } from '../App';
 import type { Item } from '../types';
 import { isTask, mergeNewer, parseBackup } from '../logic';
+import { DriveCard, type DriveStore } from './DriveCard';
 import { Icon } from '../Icon';
 import { Sheet } from '../Sheet';
 
-export function DataSheet({ items, a, close, cloud, onLeave, demo }: { items: Item[]; a: Actions; close: () => void; cloud: boolean; onLeave?: () => void; demo?: boolean }) {
+export function DataSheet({ items, a, close, cloud, onLeave, demo, drive }: { drive?: DriveStore; items: Item[]; a: Actions; close: () => void; cloud: boolean; onLeave?: () => void; demo?: boolean }) {
   const [msg, setMsg] = useState('');
   const [text, setText] = useState('');
   const backup = () => JSON.stringify({ app: 'now', version: 1, savedAt: new Date().toISOString(), items }, null, 2);
@@ -37,6 +38,7 @@ export function DataSheet({ items, a, close, cloud, onLeave, demo }: { items: It
         <button className="btn dark grow" onClick={copy}>Copy backup</button>
         {!demo && <button className="btn grow" onClick={download}>Download</button>}
       </div>
+      {drive && <DriveCard drive={drive} />}
       <div className="lab">Restore from a backup</div>
       <input type="file" accept=".json,application/json" aria-label="Backup file" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; f?.text().then(restore); }} />
       <textarea rows={2} aria-label="Backup text" placeholder="Or paste a backup here" value={text} onChange={(e) => setText(e.target.value)} />

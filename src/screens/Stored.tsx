@@ -31,6 +31,6 @@ export function StoredScreen({ v, now, a, openData }: ScreenProps & { openData: 
       )} />
     {!shown.length && <p className="empty">{v.stored.length ? 'Nothing matches.' : 'Nothing parked. Anything that is not for today can wait here.'}</p>}
     {v.priority.length >= MAX_PRIORITY && <p className="note">Priority is full, so moving one up will ask which of the three steps aside.</p>}
-    <button className="link left phone" onClick={openData}>Backup and deleted tasks</button>
+    <button className="link left phone" onClick={openData}>Google Drive, backup and deleted tasks</button>
   </>;
 }

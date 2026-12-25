@@ -43,6 +43,7 @@ header p{font-size:13px;color:var(--mute);margin-top:3px}
 .btn{min-height:46px;padding:0 16px;border:1px solid var(--line);border-radius:11px;background:#fff;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px}
 .green{background:var(--green);border-color:var(--green);color:#fff}
 .dark{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+a.btn{text-decoration:none;color:inherit}
 .quiet{background:none;border-color:transparent;color:var(--mute);font-weight:500}
 .square{width:46px;padding:0;flex:none;color:var(--green)}
 .small{min-height:40px;padding:0 12px;font-size:13px}.square.small{width:40px;padding:0}

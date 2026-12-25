@@ -1,16 +1,19 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, reauthenticateWithPopup, signInWithPopup, signOut, type User } from 'firebase/auth';
-import { collection, doc, initializeFirestore, onSnapshot, persistentLocalCache, persistentMultipleTabManager, writeBatch } from 'firebase/firestore';
+import { collection, doc, initializeFirestore, onSnapshot, persistentLocalCache, persistentMultipleTabManager, setDoc, writeBatch } from 'firebase/firestore';
 import type { Item, Store } from '../types';
+import type { DriveStore } from '../screens/DriveCard';
+import { connectDrive, type DriveLink } from './drive';
 import { readLocal } from './local';
 
 const env = import.meta.env;
-const app = initializeApp({
+const config = {
   apiKey: env.VITE_FIREBASE_API_KEY,
   authDomain: env.VITE_FIREBASE_AUTH_DOMAIN,
   projectId: env.VITE_FIREBASE_PROJECT_ID,
   appId: env.VITE_FIREBASE_APP_ID,
-});
+};
+const app = initializeApp(config);
 const auth = getAuth(app);
 // Keeps a copy on the device, so the app works offline and syncs later.
 const db = initializeFirestore(app, {
@@ -33,6 +36,15 @@ export async function calendarAccess() {
   const token = GoogleAuthProvider.credentialFromResult(await reauthenticateWithPopup(user, google))?.accessToken;
   if (!token) throw new Error('Google gave no access');
   return token;
+}
+
+/** Remembers which Drive the hourly copy goes to. The hourly job reads the same record. */
+export function driveStore(uid: string): DriveStore {
+  const place = doc(db, 'users', uid, 'settings', 'drive');
+  return {
+    watch: (cb) => onSnapshot(place, (s) => cb((s.data() as DriveLink | undefined) ?? null), () => cb(null)),
+    connect: async () => setDoc(place, await connectDrive(config)),
+  };
 }
 
 const MOVED = 'now.movedToCloud';

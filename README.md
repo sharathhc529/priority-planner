@@ -1,6 +1,6 @@
 # Priority Planner
 
-**Version 1.2.0** · [Open the app](https://sharathhc529.github.io/priority-planner/)
+**Version 1.3.0** · [Open the app](https://sharathhc529.github.io/priority-planner/)
 
 A small task planner: three priorities at a time, one 15-minute block at a time. It's a web app, so it runs in the browser and can be added to a phone's home screen.
 
@@ -11,7 +11,7 @@ A small task planner: three priorities at a time, one 15-minute block at a time.
 - **Stored:** everything that isn't for today
 - **Done:** finished tasks, kept until you delete them
 
-It also has reminders with a knock, optional Google Calendar sync, offline use and backups.
+It also has reminders with a knock, optional Google Calendar sync, an hourly copy to Google Drive, offline use and backups.
 
 Built with React, TypeScript, Vite and Firebase. To run it:
 
