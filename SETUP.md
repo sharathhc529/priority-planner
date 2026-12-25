@@ -41,6 +41,10 @@ Google's permission lasts about an hour in a browser. After that, changes wait u
 
 To stop it, remove the helper from the sheet's sharing list, or delete the folder.
 
+## News
+
+`.github/workflows/news.yml` runs `news/build.py` twice an hour. It reads outlets' public feeds, groups reports of the same event, and keeps the headline, outlet, time and link of the top five in each section. The result is on the `news` branch. Change `FEEDS` for another city or country.
+
 ## Feedback by email
 
 The form in the app posts to a Google Apps Script that emails the owner, always in one Gmail thread.

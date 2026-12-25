@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { setSparks, sparksOn } from '../App';
 import { BUILT, VERSION } from '../about';
 import { CHANGES } from '../changes';
 import type { Update } from '../update';
@@ -6,6 +8,7 @@ import { Privacy } from './Privacy';
 import { Sheet } from '../Sheet';
 
 export function AboutSheet({ close, up, feedback }: { close: () => void; up: Update; feedback?: () => void }) {
+  const [on, setOn] = useState(sparksOn);
   return (
     <Sheet label="About" close={close}>
       <div className="top"><button className="mini" aria-label="Close" onClick={close}><Icon name="close" /></button><b>About</b></div>
@@ -17,6 +20,7 @@ export function AboutSheet({ close, up, feedback }: { close: () => void; up: Upd
       {up.said && <p role="status">{up.said}</p>}
       {feedback && <button className="btn full" onClick={feedback}>Send feedback</button>}
       {CHANGES.map(([v, list]) => <div key={v}><div className="lab">{v === VERSION ? `New in ${v}` : v}</div><ul>{list.map((c) => <li key={c}>{c}</li>)}</ul></div>)}
+      <label className="tick"><input type="checkbox" checked={on} onChange={(e) => { setSparks(e.target.checked); setOn(e.target.checked); }} />Show a picture and words when I add a task</label>
       <Privacy />
       <a className="link" href="https://github.com/sharathhc529/priority-planner" target="_blank" rel="noreferrer">See the code on GitHub</a>
     </Sheet>
