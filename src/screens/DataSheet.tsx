@@ -7,16 +7,9 @@ import type { SyncState } from '../store/driveFile';
 import { Icon } from '../Icon';
 import { Sheet } from '../Sheet';
 
-export function DataSheet({ items, a, close, mode, onLeave, demo, drive, onSignIn, sync }: { drive?: DriveStore; items: Item[]; a: Actions; close: () => void; mode: 'local' | 'cloud' | 'drive'; sync?: SyncState | null; onLeave?: (force?: boolean) => Promise<void> | void; onSignIn?: () => void; demo?: boolean }) {
+export function DataSheet({ items, a, close, mode, demo, drive, sync }: { drive?: DriveStore; items: Item[]; a: Actions; close: () => void; mode: 'local' | 'cloud' | 'drive'; sync?: SyncState | null; demo?: boolean }) {
   const [msg, setMsg] = useState('');
   const [text, setText] = useState('');
-  const [stuck, setStuck] = useState('');
-  const [busy, setBusy] = useState(false);
-  const attempt = async (what?: () => Promise<void> | void) => {
-    setBusy(true); setStuck('');
-    try { await what?.(); } catch (e) { setStuck((e as { code?: string }).code ?? (e as Error).message); }
-    setBusy(false);
-  };
   const backup = () => JSON.stringify({ app: 'now', version: 1, savedAt: new Date().toISOString(), items }, null, 2);
   const gone = items.filter(isTask).filter((t) => t.deletedAt).sort((x, y) => y.updatedAt - x.updatedAt).slice(0, 30);
 
@@ -41,8 +34,7 @@ export function DataSheet({ items, a, close, mode, onLeave, demo, drive, onSignI
   return (
     <Sheet label="Your data" close={close}>
       <div className="top"><button className="mini" aria-label="Close" onClick={close}><Icon name="close" /></button><b>Your data</b></div>
-      <p>{mode === 'cloud' ? 'Saved to your account, with a copy on this device for when you are offline.' : mode === 'drive' ? 'Saved in your own Google Drive, with a copy on this device. The person who runs this app has no copy of them.' : 'Saved in this browser only. Clearing its site data erases your tasks, so keep a backup or sign in.'}</p>
-      {onSignIn && <><button className="btn green full" onClick={onSignIn}>Sign in with Google</button><p>Your guest tasks come with you, into your own Google Drive. Your name and email are shared with the person who runs this app, so they can see who uses it. Your tasks are not.</p></>}
+      <p>{mode === 'cloud' ? 'Saved to your account, with a copy on this device for when you are offline.' : mode === 'drive' ? 'Saved in your own Google Drive, with a copy on this device. The person who runs this app has no copy of them.' : 'Saved in this browser only. Clearing its site data erases your tasks, so keep a backup, or sign in from Settings.'}</p>
       <div className="row">
         <button className="btn dark grow" onClick={copy}>Copy backup</button>
         {!demo && <button className="btn grow" onClick={download}>Download</button>}
@@ -59,13 +51,6 @@ export function DataSheet({ items, a, close, mode, onLeave, demo, drive, onSignI
         {gone.map((t) => <div className="card line" key={t.id}><span className="grow">{t.title}</span><button className="btn small" onClick={() => a.restore(t)}>Bring back</button></div>)}
         {!gone.length && <p className="empty">Nothing deleted.</p>}
       </div>
-      {onLeave && <>
-        <div className="lab">Account</div>
-        <button className="btn full" disabled={busy} onClick={() => attempt(() => onLeave())}>Sign out</button>
-        <p>Signing out also removes your tasks from this device. They stay in your {mode === 'drive' ? 'Google Drive' : 'account'}.</p>
-        {stuck && mode === 'drive' && <button className="btn danger full" onClick={() => attempt(() => onLeave(true))}>Sign out anyway and lose unsynced changes</button>}
-      </>}
-      {stuck && <p className="warn" role="alert">{stuck}</p>}
     </Sheet>
   );
 }

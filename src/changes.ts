@@ -1,5 +1,6 @@
 /** Newest first. Add an entry whenever the version in package.json changes. */
 export const CHANGES: [string, string[]][] = [
+  ['2.7.0', ['Settings shows which Google account you are using, and lets you sign out to use another']],
   ['2.6.3', ['News shows your own channels first, and you can add or delete them right there']],
   ['2.6.2', ['Feedback includes your name and email, so you can get a reply']],
   ['2.6.1', ['Send feedback without giving an email']],
