@@ -86,6 +86,7 @@ a.btn{text-decoration:none;color:inherit}
 .news h4:first-child{margin-top:0!important}.news h4{margin:8px 0 0;font-size:13px;color:var(--soft)}.news .none{margin:0;font-size:13px}
 .chan{align-items:center;justify-content:space-between}.chan span{min-width:0;overflow-wrap:anywhere;font-weight:500}
 .form .row input{flex:1;min-width:0}
+.who{display:grid;gap:10px;padding:14px;background:#fff;border:1.5px solid var(--line);border-radius:12px}.who p{margin:0;font-size:13px}.whois{display:flex;align-items:center;gap:12px}.whois>div{min-width:0}.whois b,.whois small{display:block;overflow-wrap:anywhere}.face{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;background:var(--green);color:#fff;font:600 19px var(--display)}
 .dashed{min-height:46px;border:1.5px dashed var(--dash);border-radius:12px;color:var(--mute);font-weight:500;display:flex;align-items:center;justify-content:center;gap:8px}
 .tall{min-height:50px}
 .slots{display:flex;gap:6px}.slots i{flex:1;height:4px;border-radius:2px;background:var(--line)}.slots .on{background:var(--green)}

@@ -163,8 +163,9 @@ export function App({ store, name, onLeave, demo, askCalendar, drive, onSignIn, 
         ))}
         <button className="account" onClick={() => setData(true)}>
           <b>{name ?? 'This device only'}</b>
-          <small>{store.mode === 'drive' ? (sync?.state === 'saved' ? 'Saved in your Google Drive' : sync?.state === 'saving' ? 'Saving to your Google Drive' : 'Waiting to sync') : store.mode === 'cloud' ? 'Google Drive, backup and account' : onSignIn ? 'On this device only. Sign in to sync' : 'Backup and deleted tasks'}</small>
+          <small>{store.mode === 'drive' ? (sync?.state === 'saved' ? 'Saved in your Google Drive' : sync?.state === 'saving' ? 'Saving to your Google Drive' : 'Waiting to sync') : store.mode === 'cloud' ? 'Google Drive and backup' : onSignIn ? 'Backup and deleted tasks' : 'Backup and deleted tasks'}</small>
         </button>
+        <button className="version" onClick={() => setBell(true)}>{onSignIn ? 'Settings and sign in' : onLeave ? 'Settings and sign out' : 'Settings'}</button>
         <button className="version" onClick={() => setAbout(true)}>{up.next ? `Update to ${up.next.version}` : `About, version ${VERSION}`}</button>
         {canSendFeedback && !demo && <button className="version" onClick={() => setTalk(true)}>Send feedback</button>}
       </nav>
@@ -189,8 +190,8 @@ export function App({ store, name, onLeave, demo, askCalendar, drive, onSignIn, 
       {a.asking && <CapSheet task={a.asking} v={v} now={now} a={a} />}
       {about && <AboutSheet up={up} close={() => setAbout(false)} feedback={canSendFeedback && !demo ? () => { setAbout(false); setTalk(true); } : undefined} />}
       {talk && <FeedbackSheet close={() => setTalk(false)} name={name} email={email} />}
-      {bell && <AlertSheet al={al} close={() => setBell(false)} calendar={cal.available} />}
-      {data && <DataSheet items={items} a={a} close={() => setData(false)} mode={store.mode} onLeave={onLeave} demo={demo} drive={drive} onSignIn={onSignIn} sync={sync} />}
+      {bell && <AlertSheet al={al} close={() => setBell(false)} calendar={cal.available} account={{ mode: store.mode, name, email, onLeave, onSignIn, demo }} />}
+      {data && <DataSheet items={items} a={a} close={() => setData(false)} mode={store.mode} demo={demo} drive={drive} sync={sync} />}
       {a.moment && !a.asking && !a.form && <SparkMoment t={a.moment} close={a.endMoment} off={() => { setSparks(false); a.endMoment(); }} />}
       <div className="toasts" role="status">
         {a.toast && <div className="toast"><span>{a.toast.text}</span>{a.toast.undo && <button onClick={a.undo}>Undo</button>}</div>}
