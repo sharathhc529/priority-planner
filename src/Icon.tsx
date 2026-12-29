@@ -1,7 +1,7 @@
 const PATHS = {
   now: <><circle cx="9.5" cy="9.5" r="7" /><path d="M9.5 5.5v4l2.5 2" /></>,
   priority: <path d="M4 5h11M4 9.5h11M4 14h7" />,
-  doing: <><circle cx="9.5" cy="9.5" r="7" /><path d="M9.5 9.5V3.2a6.3 6.3 0 015.5 3.2z" fill="currentColor" stroke="none" /></>,
+  tags: <path d="M3.5 9.8V3.5h6.3l6 6-6.3 6.3zM6.8 6.8h.01" />,
   stored: <path d="M3 6.5h13V15H3zM3 6.5l1.5-3h10l1.5 3" />,
   done: <><circle cx="9.5" cy="9.5" r="7" /><path d="M6.5 9.8l2.1 2.1 4-4.4" /></>,
   grip: <path d="M7 5h.01M12 5h.01M7 9.5h.01M12 9.5h.01M7 14h.01M12 14h.01" strokeWidth="2.4" />,

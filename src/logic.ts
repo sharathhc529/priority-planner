@@ -37,6 +37,32 @@ export const progress = (t: Task, now: number) => {
 /** Time still needed. Never below one block, so an overrun task still asks for a real slot. */
 export const minutesLeft = (t: Task) => Math.max(Math.min(BLOCK, t.minutes), t.minutes - minutesDone(t));
 
+/** How many of these moments fell on each of the last days, today last. */
+export function lastDays(times: number[], count: number, now: number) {
+  const days = Array.from({ length: count }, (_, i) => { const d = new Date(startOfDay(now)); d.setDate(d.getDate() - (count - 1 - i)); return { at: d.getTime(), n: 0 }; });
+  const at = new Map(days.map((d) => [d.at, d]));
+  for (const t of times) { const d = at.get(startOfDay(t)); if (d) d.n++; }
+  return days;
+}
+
+export interface Pick { t: Task; why: string; late?: boolean }
+/** Every task that could be picked up, most pressing first, each with the reason it is there. */
+export function pickUp(v: ReturnType<typeof views>, now: number): Pick[] {
+  const open = [...v.priority, ...v.stored].filter((t) => !isRunning(t)), out: Pick[] = [], seen = new Set<string>();
+  const take = (list: Task[], why: (t: Task) => string, late?: boolean) => list.forEach((t) => { if (!seen.has(t.id)) { seen.add(t.id); out.push({ t, why: why(t), late }); } });
+  const due = open.filter((t) => t.due).sort((a, b) => a.due! - b.due!);
+  take(due.filter((t) => t.due! <= now), (t) => dueText(t.due!, now), true);
+  take(due.filter((t) => startOfDay(t.due!) === startOfDay(now)), (t) => dueText(t.due!, now), true);
+  take(v.paused, (t) => `Already started, ${dur(minutesDone(t))} of ${dur(t.minutes)} done`);
+  // Priority keeps its own order, with whatever fits before the next meeting first.
+  const idle = v.priority.filter((t) => !isRunning(t)), gap = v.events[0] ? (v.events[0].at - now) / MIN : Infinity;
+  take(idle.filter((t) => minutesLeft(t) <= gap), (t) => (t.due ? dueText(t.due, now) : gap < Infinity ? 'In Priority, fits in your gap' : 'In Priority'));
+  take(idle, (t) => (t.due ? dueText(t.due, now) : 'In Priority'));
+  take(due.filter((t) => t.due! - now < 3 * 1440 * MIN), (t) => dueText(t.due!, now));
+  take([...v.stored].sort((a, b) => a.updatedAt - b.updatedAt), (t) => { const d = age(t.updatedAt, now); return d === 'parked today' ? 'Stored today' : `Stored for ${d}`; });
+  return out;
+}
+
 export function views(items: Item[], now: number) {
   const live = items.filter((i) => !i.deletedAt);
   const tasks = live.filter(isTask);
@@ -51,12 +77,13 @@ export function views(items: Item[], now: number) {
     priority,
     running: priority.find(isRunning) ?? null,
     paused: priority.filter((t) => !isRunning(t) && (t.run || t.blocks.length > 0)),
+    inProgress: priority.filter((t) => t.run || t.blocks.length > 0).length,
     stored: tasks.filter((t) => t.status === 'stored').sort((a, b) => place(a) - place(b)),
     done: tasks.filter((t) => t.status === 'done').sort((a, b) => (b.doneAt ?? b.updatedAt) - (a.doneAt ?? a.updatedAt)),
     events,
     meetings,
-    blocksToday: items.filter(isTask).flatMap((t) => t.blocks).filter((b) => b.at >= today).length,
-    doneToday: tasks.filter((t) => t.status === 'done' && (t.doneAt ?? 0) >= today).length,
+    /** Every stretch of work on any task. */
+    blocks: tasks.flatMap((t) => t.blocks),
     ahead: [
       ...[...events, ...meetings.slice(events.length, events.length + 3)].map((e) => ({ id: e.id, at: e.at, title: e.title, due: false })),
       ...dueSoon.map((t) => ({ id: t.id, at: t.due!, title: t.title, due: true })),
@@ -125,7 +152,7 @@ export function parseBackup(text: string): Item[] {
     const base = { createdAt: 0, updatedAt: 0, deletedAt: null };
     if (i.type === 'event' && typeof i.at === 'number') return { ...base, ...i } as FixedEvent;
     if (i.type !== 'task' || !['priority', 'stored', 'done'].includes(i.status) || typeof i.minutes !== 'number') throw new Error('Not a Now backup');
-    return { ...newTask({ title: i.title }), ...base, ...i, blocks: Array.isArray(i.blocks) ? i.blocks : [] } as Task;
+    return { ...newTask({ title: i.title }), ...base, ...i, blocks: Array.isArray(i.blocks) ? i.blocks : [], tags: Array.isArray(i.tags) ? i.tags.filter((x: unknown) => typeof x === 'string' && x).map((x: string) => x.slice(0, 24)) : [] } as Task;
   });
 }
 /** Restoring only adds or updates: an item that is newer here stays as it is. */

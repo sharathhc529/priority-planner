@@ -3,19 +3,20 @@ import type { Actions } from './App';
 import type { Task } from './types';
 import { blockLeft, isRunning } from './logic';
 import { Icon } from './Icon';
+import { TagLine } from './TagPicker';
 import { Progress } from './Progress';
 
 export const Check = ({ t, a, strong }: { t: Task; a: Actions; strong?: boolean }) =>
   <button className={`check ${strong ? 'strong' : ''}`} aria-label={`Mark done: ${t.title}`} onClick={() => a.done(t)}><i /></button>;
 
 /** Every open task looks and works the same on every tab: circle to finish, name to open, button to start. */
-export function TaskRow({ t, now, a, handle, meta, strong, bar, children }: { t: Task; now: number; a: Actions; handle?: ReactNode; meta?: ReactNode; strong?: boolean; bar?: boolean; children?: ReactNode }) {
+export function TaskRow({ t, now, a, handle, meta, strong, bar, plain, children }: { t: Task; now: number; a: Actions; handle?: ReactNode; meta?: ReactNode; strong?: boolean; bar?: boolean; plain?: boolean; children?: ReactNode }) {
   const left = t.run && !isRunning(t) ? Math.ceil(blockLeft(t, now) / 60_000) : 0;
   return (
     <div className="card line">
       {handle}<Check t={t} a={a} strong={strong} />
-      <button className="title grow" onClick={() => a.setForm({ task: t })}>{t.title}{meta && <small>{meta}</small>}{bar && <Progress t={t} now={now} />}</button>
-      {isRunning(t) ? <button className="btn small running" aria-label={`Show the timer for ${t.title}`} onClick={() => a.show('doing')}>Running</button>
+      <button className="title grow" onClick={() => a.setForm({ task: t })}>{t.title}{meta && <small>{meta}</small>}{!plain && <TagLine t={t} />}{bar && <Progress t={t} now={now} />}</button>
+      {isRunning(t) ? <button className="btn small running" aria-label={`Show the timer for ${t.title}`} onClick={() => a.show('priority')}>Running</button>
         : left ? <button className="btn small resume" aria-label={`Resume ${t.title}`} onClick={() => a.start(t)}><Icon name="play" />{left}m left</button>
         : <button className="btn square small" aria-label={`Start ${t.title}`} title="Start 15 minutes" onClick={() => a.start(t)}><Icon name="play" /></button>}
       {children}

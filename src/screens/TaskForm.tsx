@@ -3,6 +3,8 @@ import type { Actions } from '../App';
 import type { Kind, Task } from '../types';
 import { clock, dur, newTask, startOfDay, toField } from '../logic';
 import { TaskActions } from '../TaskRow';
+import { TagPicker } from '../TagPicker';
+import { tagsOf } from '../tags';
 import { keepChoice, lastChoice, type Calendar } from '../calendar';
 import { TimeField } from '../TimeField';
 import { Icon } from '../Icon';
@@ -14,27 +16,31 @@ const readDraft = () => { try { return localStorage.getItem(DRAFT) ?? ''; } catc
 const keepDraft = (t: string) => { try { t ? localStorage.setItem(DRAFT, t) : localStorage.removeItem(DRAFT); } catch { /* only a convenience */ } };
 
 /** A finished task isn't edited, only brought back or deleted. Everything else is a form. */
-export function TaskForm(p: { cal: Calendar; now: number; task?: Task; dest?: 'priority' | 'stored'; a: Actions; full: boolean }) {
-  return p.task?.status === 'done' ? <Finished task={p.task} a={p.a} /> : <Form {...p} />;
+export function TaskForm(p: { cal: Calendar; now: number; task?: Task; dest?: 'priority' | 'stored'; tags?: string[]; all: string[]; a: Actions; full: boolean }) {
+  return p.task?.status === 'done' ? <Finished task={p.task} a={p.a} all={p.all} /> : <Form {...p} />;
 }
 
-function Finished({ task, a }: { task: Task; a: Actions }) {
+function Finished({ task, a, all }: { task: Task; a: Actions; all: string[] }) {
+  const [tags, setTags] = useState(tagsOf(task));
   const close = () => a.setForm(null), at = task.doneAt ?? task.updatedAt;
   return (
     <Sheet label={task.title} close={close}>
       <div className="top"><button className="mini" aria-label="Close" onClick={close}><Icon name="close" /></button><b>{task.title}</b></div>
       <p>Finished {new Date(at).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}, {clock(at)}.</p>
-      <TaskActions t={task} a={a} after={close} />
+      <TaskActions t={task} a={a} after={close} get={() => ({ ...task, tags })} />
+      <div className="lab">Tags</div>
+      <TagPicker all={all} value={tags} onChange={(t) => { setTags(t); a.put({ ...task, tags: t }); }} />
       <button className="btn quiet full" onClick={() => { close(); a.remove(task); }}>Delete task</button>
     </Sheet>
   );
 }
 
-function Form({ task, dest, a, full, cal, now }: { cal: Calendar; now: number; task?: Task; dest?: 'priority' | 'stored'; a: Actions; full: boolean }) {
+function Form({ task, dest, tags: given, all, a, full, cal, now }: { tags?: string[]; all: string[]; cal: Calendar; now: number; task?: Task; dest?: 'priority' | 'stored'; a: Actions; full: boolean }) {
   const [title, setTitle] = useState(task?.title ?? readDraft());
   const [minutes, setMinutes] = useState(task?.minutes ?? 15);
   const [where, setWhere] = useState<'priority' | 'stored'>(task ? (task.status === 'priority' ? 'priority' : 'stored') : dest ?? 'stored');
   const [kind, setKind] = useState<Kind>(task?.kind ?? 'reminder');
+  const [tags, setTags] = useState<string[]>(task ? tagsOf(task) : given ?? []);
   const [day, setDay] = useState(task?.due ? toField(task.due).slice(0, 10) : '');
   const [time, setTime] = useState(task?.due ? toField(task.due).slice(11) : '');
   const [on, setOn] = useState(task?.due ? Boolean(task.cal) : lastChoice());
@@ -52,8 +58,8 @@ function Form({ task, dest, a, full, cal, now }: { cal: Calendar; now: number; t
   if (!times.includes(minutes)) times.push(minutes);
   times.sort((x, y) => x - y);
 
-  const fields = { title: title.trim() || (task?.title ?? ''), minutes, kind, due: day ? new Date(`${day}T${time || '18:00'}`).getTime() : null };
-  const edited = Boolean(task && (fields.title !== task.title || minutes !== task.minutes || kind !== task.kind || fields.due !== task.due || (cal.available && day && on !== Boolean(task.cal))));
+  const fields = { title: title.trim() || (task?.title ?? ''), minutes, kind, tags, due: day ? new Date(`${day}T${time || '18:00'}`).getTime() : null };
+  const edited = Boolean(task && (fields.title !== task.title || minutes !== task.minutes || kind !== task.kind || tags.join('\n') !== tagsOf(task).join('\n') || fields.due !== task.due || (cal.available && day && on !== Boolean(task.cal))));
   /** Closing never throws away changes without asking. */
   const leave = () => (edited && !leaving ? setLeaving(true) : close());
   const withEdits = (): Task => ({ ...task!, ...fields, cal: cal.available ? on && fields.due !== null : task!.cal });
@@ -90,6 +96,9 @@ function Form({ task, dest, a, full, cal, now }: { cal: Calendar; now: number; t
         </>}
 
         {where === 'stored' && <div className="chips" role="group" aria-label="What kind">{KINDS.map(([k, one]) => <button type="button" key={k} aria-pressed={kind === k} onClick={() => setKind(k)}>{one}</button>)}</div>}
+
+        <div className="lab">Tags (optional)</div>
+        <TagPicker all={all} value={tags} onChange={setTags} />
 
         <label className="lab" htmlFor="task-due">Deadline (optional)</label>
         <div className="pair">

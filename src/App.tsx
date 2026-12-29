@@ -8,7 +8,8 @@ import { isSample } from './sample';
 import { Icon } from './Icon';
 import { NowScreen } from './screens/Now';
 import { PriorityScreen } from './screens/Priority';
-import { DoingScreen } from './screens/Doing';
+import { TagsScreen } from './screens/Tags';
+import { allTags, forgetTag, has, rememberTag, renameKept, tagsOf, without, withTag } from './tags';
 import { StoredScreen } from './screens/Stored';
 import { ChartScreen } from './screens/Chart';
 import { NewsScreen } from './screens/News';
@@ -26,17 +27,17 @@ import { AlertSheet } from './screens/AlertSheet';
 import type { DriveStore } from './screens/DriveCard';
 import { DataSheet } from './screens/DataSheet';
 
-const TABS = [['now', 'Now'], ['priority', 'Priority'], ['doing', 'Doing'], ['stored', 'Stored'], ['done', 'Done'], ['chart', 'Chart'], ['news', 'News']] as const;
+const TABS = [['now', 'Now'], ['priority', 'Priority'], ['stored', 'Stored'], ['tags', 'Tags'], ['done', 'Done'], ['chart', 'Chart'], ['news', 'News']] as const;
 export type Tab = (typeof TABS)[number][0];
 export type Actions = ReturnType<typeof useActions>;
-type Form = { task?: Task; dest?: 'priority' | 'stored' } | null;
+type Form = { task?: Task; dest?: 'priority' | 'stored'; tags?: string[] } | null;
 
 const NONE: Item[] = [];
 const QUIET = 'now.noSparks';
 export const sparksOn = () => { try { return localStorage.getItem(QUIET) !== '1'; } catch { return true; } };
 export const setSparks = (on: boolean) => { try { if (on) localStorage.removeItem(QUIET); else localStorage.setItem(QUIET, '1'); } catch { /* stays as it is */ } };
 
-const readTab = (): Tab => TABS.find(([t]) => `#${t}` === location.hash)?.[0] ?? 'now';
+const readTab = (): Tab => TABS.find(([t]) => `#${t}` === location.hash)?.[0] ?? (location.hash === '#doing' ? 'priority' : 'now');
 
 function useActions(items: Item[], store: Store, go: (t: Tab) => void) {
   const [form, setForm] = useState<Form>(null);
@@ -63,7 +64,8 @@ function useActions(items: Item[], store: Store, go: (t: Tab) => void) {
       // A paused block carries on from where it stopped.
       { ...t, status: 'priority', doneAt: null, pos: t.status === 'priority' ? t.pos : null, run: t.run?.held != null ? { ...t.run, startedAt: now - t.run.held, held: null } : { startedAt: now, minutes: BLOCK } });
     if (others.length) setToast({ text: `“${others[0].title}” paused` });
-    go('doing');
+    // Now shows the timer too, so there's no need to leave it.
+    if (readTab() !== 'now') go('priority');
   };
 
   return {
@@ -106,6 +108,20 @@ function useActions(items: Item[], store: Store, go: (t: Tab) => void) {
       setToast({ text: 'Added to Stored' });
     },
     show: go,
+    tag(t: Task, tags: string[], text: string) { change(text, t, { ...t, tags }); },
+    renameTag(from: string, to: string) {
+      const mine = items.filter(isTask).filter((t) => has(t, from));
+      renameKept(from, to); rememberTag(to);
+      put(...mine.map((t) => ({ ...t, tags: withTag(without(tagsOf(t), from), to) })));
+      setToast({ text: `Renamed to “${to}”` });
+    },
+    /** Takes the tag off its tasks. The tasks stay. */
+    dropTag(tag: string) {
+      const mine = items.filter(isTask).filter((t) => has(t, tag));
+      forgetTag(tag);
+      put(...mine.map((t) => ({ ...t, tags: without(tagsOf(t), tag) })));
+      setToast({ text: `“${tag}” deleted`, undo: mine });
+    },
     toStored(t: Task) { change('Moved to Stored', t, { ...stopRun(t, Date.now()), status: 'stored', pos: null }); },
     done(t: Task) { change('Done', t, { ...stopRun(t, Date.now()), status: 'done', doneAt: Date.now() }); },
     remove(i: Item) { change('Deleted', i, { ...(isTask(i) ? stopRun(i, Date.now()) : i), deletedAt: Date.now() }); },
@@ -160,6 +176,8 @@ export function App({ store, name, onLeave, demo, askCalendar, drive, onSignIn, 
   }, []);
   const go = useCallback((t: Tab) => { location.hash = t; setTab(t); }, []);
 
+  const [tag, setTag] = useState<string | null>(null);
+  const openTag = useCallback((t: string | null) => { setTag(t); go('tags'); scrollTo(0, 0); }, [go]);
   const v = useMemo(() => views(items ?? [], now), [items, now]);
   const a = useActions(items ?? [], store, go);
   const cal = useCalendar(items ?? NONE, store, askCalendar);
@@ -176,7 +194,7 @@ export function App({ store, name, onLeave, demo, askCalendar, drive, onSignIn, 
   }, [live, items]);
 
   if (!items) return <main className="gate"><h1>Priority Planner</h1><p>{error || 'Opening your tasks…'}</p></main>;
-  const p = { v, now, a, go, cal, al, openBell: () => setBell(true) };
+  const p = { v, now, a, go, cal, al, openBell: () => setBell(true), tags: allTags(items), tag, openTag };
   const samples = items.filter((i) => isSample(i) && !i.deletedAt);
   const clearSample = () => a.put(...samples.map((i) => ({ ...(isTask(i) ? { ...i, run: null } : i), deletedAt: Date.now() })));
 
@@ -205,13 +223,13 @@ export function App({ store, name, onLeave, demo, askCalendar, drive, onSignIn, 
         {demo && samples.length > 0 && <div className="note demo"><span>Sample tasks, to try it out.</span><button className="link" onClick={clearSample}>Clear them</button></div>}
         {tab === 'now' && <NowScreen {...p} />}
         {tab === 'priority' && <PriorityScreen {...p} />}
-        {tab === 'doing' && <DoingScreen {...p} />}
+        {tab === 'tags' && <TagsScreen {...p} />}
         {tab === 'chart' && <ChartScreen {...p} />}
         {tab === 'news' && <NewsScreen now={now} demo={demo} openBell={p.openBell} />}
         {tab === 'done' && <DoneScreen {...p} />}
         {tab === 'stored' && <StoredScreen {...p} />}
       </main>
-      {a.form && <TaskForm key={a.form.task?.id ?? 'new'} {...a.form} a={a} cal={cal} now={now} full={v.priority.length >= MAX_PRIORITY} />}
+      {a.form && <TaskForm key={a.form.task?.id ?? 'new'} {...a.form} all={p.tags} a={a} cal={cal} now={now} full={v.priority.length >= MAX_PRIORITY} />}
       {a.asking && <CapSheet task={a.asking.t} start={a.asking.start} old={items.some((i) => i.id === a.asking!.t.id)} v={v} now={now} a={a} />}
       {about && <AboutSheet up={up} close={() => setAbout(false)} feedback={canSendFeedback && !demo ? () => { setAbout(false); setTalk(true); } : undefined} />}
       {talk && <FeedbackSheet close={() => setTalk(false)} name={name} email={email} />}
@@ -225,4 +243,4 @@ export function App({ store, name, onLeave, demo, askCalendar, drive, onSignIn, 
   );
 }
 
-export type ScreenProps = { v: ReturnType<typeof views>; now: number; a: Actions; go: (t: Tab) => void; cal: Calendar; al: Alerts; openBell: () => void };
+export type ScreenProps = { v: ReturnType<typeof views>; now: number; a: Actions; go: (t: Tab) => void; cal: Calendar; al: Alerts; openBell: () => void; tags: string[]; tag: string | null; openTag: (t: string | null) => void };

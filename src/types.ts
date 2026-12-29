@@ -31,6 +31,8 @@ export interface Task extends Base {
   due: number | null;
   /** Chosen box on the chart. Without one, the task places itself. */
   quad?: Quad | null;
+  /** Parts of life it belongs to, such as Office or Home. */
+  tags?: string[];
   /** Which words it was given when it was made. */
   spark?: number | null;
   doneAt: number | null;

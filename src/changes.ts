@@ -1,5 +1,6 @@
 /** Newest first. Add an entry whenever the version in package.json changes. */
 export const CHANGES: [string, string[]][] = [
+  ['3.0.0', ['Now is a dashboard: what to do next, what to pick up after, and where everything stands', 'New Tags tab for Office, Home, Hobby or your own', 'Priority shows what is in progress, so the Doing tab is gone', 'Done starts with a summary']],
   ['2.8.0', ['Start, finish or move any task from any tab', 'Tap a task to see everything you can do with it', 'Set meetings for any day, and tap one to change it', 'Deadlines on stored tasks show under Ahead of you', 'Settings is on every tab']],
   ['2.7.0', ['Settings shows which Google account you are using, and lets you sign out to use another']],
   ['2.6.3', ['News shows your own channels first, and you can add or delete them right there']],
