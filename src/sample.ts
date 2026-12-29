@@ -8,13 +8,14 @@ export function sample(): Item[] {
   const old = (title: string, kind: 'idea' | 'reminder' | 'someday', days: number) =>
     newTask({ title, kind, createdAt: now - days * day, updatedAt: now - days * day });
   const list: Item[] = [
-    newTask({ title: 'Write the release notes', status: 'priority', minutes: 25, createdAt: now - 3 }),
-    newTask({ title: 'Review a pull request', status: 'priority', minutes: 15, createdAt: now - 2 }),
-    newTask({ title: 'Fix the pagination defect', status: 'priority', minutes: 120, due: now + 360 * m, createdAt: now - 1, blocks: [{ at: now - 90 * m, min: 15 }] }),
+    newTask({ title: 'Write the release notes', tags: ['Office'], status: 'priority', minutes: 25, createdAt: now - 3 }),
+    newTask({ title: 'Review a pull request', tags: ['Office'], status: 'priority', minutes: 15, createdAt: now - 2 }),
+    newTask({ title: 'Fix the pagination defect', tags: ['Office'], status: 'priority', minutes: 120, due: now + 360 * m, createdAt: now - 1, blocks: [{ at: now - 90 * m, min: 15 }] }),
     old('Book the dentist', 'reminder', 0),
     old('Record a short demo video', 'idea', 21),
     old('Start the 3-month course', 'someday', 28),
-    old('Seal the bedroom window gaps', 'someday', 35),
+    { ...old('Seal the bedroom window gaps', 'someday', 35), tags: ['Home'] },
+    ...([['Send the invoice', 0, 'Office'], ['Water the plants', 1, 'Home'], ['Practise the new raga', 1, 'Hobby'], ['Reply to the school', 3, 'Home'], ['Fix the login bug', 4, 'Office']] as const).map(([title, ago, tag]) => newTask({ title, tags: [tag], status: 'done', createdAt: now - 9 * day, updatedAt: now - ago * day - 5 * m, doneAt: now - ago * day - 5 * m, blocks: [{ at: now - ago * day - 5 * m, min: 15 }] })),
     newEvent('Team standup', now + 56 * m),
     newEvent('Badminton', now + 440 * m),
   ];
