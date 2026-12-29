@@ -13,6 +13,8 @@ const PATHS = {
   swap: <path d="M4 6.5h12M3 12.5h12M13 3.5l3 3-3 3M6 9.5l-3 3 3 3" />,
   up: <path d="M9.5 15V4M5 8.5L9.5 4 14 8.5" />,
   down: <path d="M9.5 4v11M5 10.5L9.5 15l4.5-4.5" />,
+  play: <path d="M6 4l8.5 5.5L6 15z" fill="currentColor" />,
+  next: <path d="M7 4.5l5 5-5 5" />,
   pause: <path d="M7 5v9M12 5v9" />,
 };
 export const Icon = ({ name }: { name: keyof typeof PATHS }) => (
