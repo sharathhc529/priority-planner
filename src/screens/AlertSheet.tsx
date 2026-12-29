@@ -5,7 +5,7 @@ import { AccountCard, type AccountProps } from './AccountCard';
 import { Icon } from '../Icon';
 import { Sheet } from '../Sheet';
 
-export function AlertSheet({ al, close, calendar, account }: { account: AccountProps; al: Alerts; close: () => void; calendar: boolean }) {
+export function AlertSheet({ al, close, calendar, account, links }: { links: [string, () => void][]; account: AccountProps; al: Alerts; close: () => void; calendar: boolean }) {
   const [pics, setPics] = useState(sparksOn);
   return (
     <Sheet label="Settings" close={close}>
@@ -17,6 +17,7 @@ export function AlertSheet({ al, close, calendar, account }: { account: AccountP
       {al.on && al.can && al.permission !== 'granted' && <p className="warn">Notifications are blocked for this site, so you'll only hear the knock while the app is open. Allow them in your browser's site settings.</p>}
       <button className="btn full" onClick={al.test}>Try the reminder</button>
       <p>Reminders work while the app is open or was used recently. Phones pause apps that have been closed for a while.{calendar && ' For a reminder that always arrives, tick “Add to Google Calendar” on the task.'}</p>
+      <div className="links">{links.map(([name, open]) => <button key={name} onClick={open}>{name}<Icon name="next" /></button>)}</div>
     </Sheet>
   );
 }

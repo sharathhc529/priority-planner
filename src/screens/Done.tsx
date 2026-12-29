@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ScreenProps } from '../App';
 import type { Task } from '../types';
+import { Header } from '../Header';
 import { clock, startOfDay } from '../logic';
 
 const dayName = (t: number, now: number) => {
@@ -10,8 +11,10 @@ const dayName = (t: number, now: number) => {
   return new Date(t).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: startOfDay(now) - t > 300 * 86_400_000 ? 'numeric' : undefined });
 };
 
+const when = (t: Task) => clock(t.doneAt ?? t.updatedAt) + (t.blocks.length ? `, ${t.blocks.length} block${t.blocks.length > 1 ? 's' : ''}` : '');
+
 /** Finished tasks stay here until they are deleted, one or many at a time. */
-export function DoneScreen({ v, now, a }: ScreenProps) {
+export function DoneScreen({ v, now, a, openBell }: ScreenProps) {
   const [picking, setPicking] = useState(false);
   const [ids, setIds] = useState<Set<string>>(new Set());
   // Counts only tasks still in the list, as another device may have changed it.
@@ -26,10 +29,9 @@ export function DoneScreen({ v, now, a }: ScreenProps) {
   }
 
   return <>
-    <header>
-      <div><h1>Done</h1><p>{v.done.length ? `${v.done.length} finished. They stay until you delete them.` : 'Finished tasks collect here.'}</p></div>
+    <Header title="Done" sub={v.done.length ? `${v.done.length} finished, kept until you delete them` : 'Finished tasks collect here.'} settings={openBell}>
       {v.done.length > 0 && <button className="btn small" onClick={() => (picking ? stop() : setPicking(true))}>{picking ? 'Cancel' : 'Select'}</button>}
-    </header>
+    </Header>
     {picking && v.done.length > 0 && (
       <div className="bulk">
         <label><input type="checkbox" checked={all} ref={(e) => { if (e) e.indeterminate = picked.length > 0 && !all; }} onChange={() => setIds(new Set(all ? [] : v.done.map((t) => t.id)))} />Select all</label>
@@ -40,10 +42,10 @@ export function DoneScreen({ v, now, a }: ScreenProps) {
       <section key={name}>
         <h3>{name} <small>{tasks.length}</small></h3>
         <div className="list">{tasks.map((t) => {
-          const text = <span className="grow">{t.title}<small>{clock(t.doneAt ?? t.updatedAt)}{t.blocks.length > 0 && `, ${t.blocks.length} block${t.blocks.length > 1 ? 's' : ''}`}</small></span>;
+          const text = <span className="grow">{t.title}<small>{when(t)}</small></span>;
           return picking
             ? <label className="card line pickable" key={t.id}><input type="checkbox" checked={ids.has(t.id)} onChange={() => flip(t.id)} />{text}</label>
-            : <div className="card line" key={t.id}>{text}<button className="btn small" aria-label={`Bring back ${t.title}`} onClick={() => a.restore(t)}>Bring back</button></div>;
+            : <div className="card line" key={t.id}><button className="title grow" onClick={() => a.setForm({ task: t })}>{t.title}<small>{when(t)}</small></button><button className="btn small" aria-label={`Bring back ${t.title}`} onClick={() => a.restore(t)}>Bring back</button></div>;
         })}</div>
       </section>
     ))}

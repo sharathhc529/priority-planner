@@ -26,7 +26,7 @@ import { AlertSheet } from './screens/AlertSheet';
 import type { DriveStore } from './screens/DriveCard';
 import { DataSheet } from './screens/DataSheet';
 
-const TABS = [['now', 'Now'], ['priority', 'Priority'], ['doing', 'Doing'], ['chart', 'Chart'], ['stored', 'Stored'], ['done', 'Done'], ['news', 'News']] as const;
+const TABS = [['now', 'Now'], ['priority', 'Priority'], ['doing', 'Doing'], ['stored', 'Stored'], ['done', 'Done'], ['chart', 'Chart'], ['news', 'News']] as const;
 export type Tab = (typeof TABS)[number][0];
 export type Actions = ReturnType<typeof useActions>;
 type Form = { task?: Task; dest?: 'priority' | 'stored' } | null;
@@ -40,7 +40,7 @@ const readTab = (): Tab => TABS.find(([t]) => `#${t}` === location.hash)?.[0] ??
 
 function useActions(items: Item[], store: Store, go: (t: Tab) => void) {
   const [form, setForm] = useState<Form>(null);
-  const [asking, setAsking] = useState<Task | null>(null);
+  const [asking, setAsking] = useState<{ t: Task; start?: boolean } | null>(null);
   const [moment, setMoment] = useState<Task | null>(null);
   const endMoment = useCallback(() => setMoment(null), []);
   const [toast, setToast] = useState<{ text: string; undo?: Item[] } | null>(null);
@@ -56,22 +56,40 @@ function useActions(items: Item[], store: Store, go: (t: Tab) => void) {
   /** Saves with a way back. */
   const change = (text: string, before: Item, after: Item) => { put(after); setToast({ text, undo: [before] }); };
 
+  /** Starts a task from any tab. It joins Priority if it isn't there, and anything running is paused. */
+  const begin = (t: Task, out?: Task) => {
+    const now = Date.now(), others = top.filter((x) => isRunning(x) && x.id !== t.id && x.id !== out?.id);
+    put(...(out ? [out] : []), ...others.map((x) => pauseRun(x, now)),
+      // A paused block carries on from where it stopped.
+      { ...t, status: 'priority', doneAt: null, pos: t.status === 'priority' ? t.pos : null, run: t.run?.held != null ? { ...t.run, startedAt: now - t.run.held, held: null } : { startedAt: now, minutes: BLOCK } });
+    if (others.length) setToast({ text: `“${others[0].title}” paused` });
+    go('doing');
+  };
+
   return {
     moment, endMoment, form, setForm, asking, setAsking, toast, setToast, put,
     /** Every route into Priority comes through here, so the limit of three always holds. */
     save(t: Task) {
       const was = items.find((i) => i.id === t.id);
-      if (was && isTask(was) && was.status !== t.status) t = { ...t, pos: null };
       // A new task gets a picture and words of its own.
-      if (!was && t.spark == null) { t = { ...t, spark: pickSpark(items) }; if (sparksOn()) setMoment(t); }
-      if (t.status === 'priority' && full(t)) return setAsking(t);
+      if (!was && t.spark == null) { t = { ...t, spark: pickSpark(items) }; if (sparksOn()) { setToast(null); setMoment(t); } }
+      if (t.status === 'priority' && full(t)) return setAsking({ t });
       put(t);
-      if (was || !sparksOn()) setToast({ text: t.status === 'priority' ? 'In Priority' : 'Safe in Stored' });
+      if (was) setToast({ text: 'Saved', undo: [was] });
+      else if (!sparksOn()) setToast({ text: t.status === 'priority' ? 'Added to Priority' : 'Added to Stored' });
     },
-    swap(t: Task, out: Task) {
-      put({ ...stopRun(out, Date.now()), status: 'stored', pos: null }, t);
+    swap(t: Task, out: Task, thenStart?: boolean) {
+      const was = items.find((i) => i.id === t.id);
       setAsking(null);
-      setToast({ text: `“${out.title}” moved to Stored` });
+      if (thenStart) begin(t, { ...stopRun(out, Date.now()), status: 'stored', pos: null });
+      else put({ ...stopRun(out, Date.now()), status: 'stored', pos: null }, t);
+      setToast({ text: `“${out.title}” moved to Stored`, undo: [was ?? { ...t, status: 'stored' }, out] });
+    },
+    /** Into Priority from Stored or Done. */
+    toPriority(t: Task) {
+      const next: Task = { ...t, status: 'priority', doneAt: null, pos: t.status === 'priority' ? t.pos : null };
+      if (full(t)) return setAsking({ t: next });
+      change('Moved to Priority', t, next);
     },
     /** Saves only the new place, so an item's age and edits stay as they were. */
     move(id: string, before: Task | null, after: Task | null) {
@@ -79,7 +97,15 @@ function useActions(items: Item[], store: Store, go: (t: Tab) => void) {
       if (t) store.put([{ ...t, pos: between(before, after) }]);
     },
     setQuad(t: Task, quad: Quad) { store.put([{ ...t, quad }]); },
-    keepThree(t: Task) { put({ ...t, status: 'stored', pos: null }); setAsking(null); setToast({ text: 'Safe in Stored' }); },
+    /** Three is enough. A new task is kept in Stored, and one that was already somewhere stays there. */
+    keepThree(t: Task) {
+      const was = items.find((i) => i.id === t.id);
+      setAsking(null);
+      if (was && isTask(was)) return put({ ...t, status: was.status, doneAt: was.doneAt, pos: was.pos, run: was.run });
+      put({ ...t, status: 'stored', pos: null });
+      setToast({ text: 'Added to Stored' });
+    },
+    show: go,
     toStored(t: Task) { change('Moved to Stored', t, { ...stopRun(t, Date.now()), status: 'stored', pos: null }); },
     done(t: Task) { change('Done', t, { ...stopRun(t, Date.now()), status: 'done', doneAt: Date.now() }); },
     remove(i: Item) { change('Deleted', i, { ...(isTask(i) ? stopRun(i, Date.now()) : i), deletedAt: Date.now() }); },
@@ -95,15 +121,15 @@ function useActions(items: Item[], store: Store, go: (t: Tab) => void) {
     },
     undo() {
       if (!toast?.undo) return;
-      put(...toast.undo.map((i) => (isTask(i) && i.status === 'priority' && full(i) ? { ...i, status: 'stored' as const } : i)));
+      // Counts the three as they will be afterwards, so undoing a swap puts both tasks back.
+      const back = new Set(toast.undo.map((i) => i.id));
+      let used = top.filter((x) => !back.has(x.id)).length;
+      put(...toast.undo.map((i) => (isTask(i) && i.status === 'priority' && ++used > MAX_PRIORITY ? { ...i, status: 'stored' as const } : i)));
       setToast(null);
     },
     start(t: Task) {
-      const now = Date.now();
-      put(...top.filter((x) => isRunning(x) && x.id !== t.id).map((x) => pauseRun(x, now)),
-        // A paused block carries on from where it stopped.
-        { ...t, run: t.run?.held != null ? { ...t.run, startedAt: now - t.run.held, held: null } : { startedAt: now, minutes: BLOCK } });
-      go('doing');
+      if (full(t)) return setAsking({ t: { ...t, status: 'priority', doneAt: null, pos: null }, start: true });
+      begin(t);
     },
     pause(t: Task) { put(pauseRun(t, Date.now())); },
     more(t: Task, minutes: number) {
@@ -163,7 +189,7 @@ export function App({ store, name, onLeave, demo, askCalendar, drive, onSignIn, 
         ))}
         <button className="account" onClick={() => setData(true)}>
           <b>{name ?? 'This device only'}</b>
-          <small>{store.mode === 'drive' ? (sync?.state === 'saved' ? 'Saved in your Google Drive' : sync?.state === 'saving' ? 'Saving to your Google Drive' : 'Waiting to sync') : store.mode === 'cloud' ? 'Google Drive and backup' : onSignIn ? 'Backup and deleted tasks' : 'Backup and deleted tasks'}</small>
+          <small>{store.mode === 'drive' ? (sync?.state === 'saved' ? 'Saved in your Google Drive' : sync?.state === 'saving' ? 'Saving to your Google Drive' : 'Waiting to sync') : store.mode === 'cloud' ? 'Google Drive and backup' : 'Backup and deleted tasks'}</small>
         </button>
         <button className="version" onClick={() => setBell(true)}>{onSignIn ? 'Settings and sign in' : onLeave ? 'Settings and sign out' : 'Settings'}</button>
         <button className="version" onClick={() => setAbout(true)}>{up.next ? `Update to ${up.next.version}` : `About, version ${VERSION}`}</button>
@@ -181,16 +207,15 @@ export function App({ store, name, onLeave, demo, askCalendar, drive, onSignIn, 
         {tab === 'priority' && <PriorityScreen {...p} />}
         {tab === 'doing' && <DoingScreen {...p} />}
         {tab === 'chart' && <ChartScreen {...p} />}
-        {tab === 'news' && <NewsScreen now={now} demo={demo} />}
+        {tab === 'news' && <NewsScreen now={now} demo={demo} openBell={p.openBell} />}
         {tab === 'done' && <DoneScreen {...p} />}
-        {tab === 'stored' && <StoredScreen {...p} openData={() => setData(true)} />}
-        <button className="version phone" onClick={() => setAbout(true)}>About, version {VERSION}</button>
+        {tab === 'stored' && <StoredScreen {...p} />}
       </main>
       {a.form && <TaskForm key={a.form.task?.id ?? 'new'} {...a.form} a={a} cal={cal} now={now} full={v.priority.length >= MAX_PRIORITY} />}
-      {a.asking && <CapSheet task={a.asking} v={v} now={now} a={a} />}
+      {a.asking && <CapSheet task={a.asking.t} start={a.asking.start} old={items.some((i) => i.id === a.asking!.t.id)} v={v} now={now} a={a} />}
       {about && <AboutSheet up={up} close={() => setAbout(false)} feedback={canSendFeedback && !demo ? () => { setAbout(false); setTalk(true); } : undefined} />}
       {talk && <FeedbackSheet close={() => setTalk(false)} name={name} email={email} />}
-      {bell && <AlertSheet al={al} close={() => setBell(false)} calendar={cal.available} account={{ mode: store.mode, name, email, onLeave, onSignIn, demo }} />}
+      {bell && <AlertSheet al={al} close={() => setBell(false)} calendar={cal.available} account={{ mode: store.mode, name, email, onLeave, onSignIn, demo }} links={[['Backup and deleted tasks', () => { setBell(false); setData(true); }], ...(canSendFeedback && !demo ? [['Send feedback', () => { setBell(false); setTalk(true); }] as [string, () => void]] : []), [up.next ? `Update to ${up.next.version}` : `About, version ${VERSION}`, () => { setBell(false); setAbout(true); }]]} />}
       {data && <DataSheet items={items} a={a} close={() => setData(false)} mode={store.mode} demo={demo} drive={drive} sync={sync} />}
       {a.moment && !a.asking && !a.form && <SparkMoment t={a.moment} close={a.endMoment} off={() => { setSparks(false); a.endMoment(); }} />}
       <div className="toasts" role="status">

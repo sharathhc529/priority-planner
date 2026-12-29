@@ -2,8 +2,10 @@ import { useRef, useState, type PointerEvent } from 'react';
 import type { ScreenProps } from '../App';
 import type { Quad, Task } from '../types';
 import { dueText, quadOf } from '../logic';
+import { Header } from '../Header';
 import { Icon } from '../Icon';
 import { Sheet } from '../Sheet';
+import { TaskActions } from '../TaskRow';
 
 const BOXES: [Quad, string, string][] = [
   ['do', 'Do first', 'Important and urgent'],
@@ -13,7 +15,7 @@ const BOXES: [Quad, string, string][] = [
 ];
 
 /** The priority chart: every open task in one of four boxes, by importance and urgency. */
-export function ChartScreen({ v, now, a }: ScreenProps) {
+export function ChartScreen({ v, now, a, openBell }: ScreenProps) {
   const [open, setOpen] = useState<Task | null>(null);
   const [drag, setDrag] = useState<{ id: string; dx: number; dy: number; over: Quad | null } | null>(null);
   const from = useRef({ x: 0, y: 0 });
@@ -36,7 +38,7 @@ export function ChartScreen({ v, now, a }: ScreenProps) {
   const up = (t: Task) => { if (drag?.over && drag.over !== quadOf(t, now)) place(t, drag.over); setDrag(null); };
 
   return <>
-    <header><div><h1>Chart</h1><p>What matters, and what can't wait.</p></div></header>
+    <Header title="Chart" sub="What matters, and what can't wait." settings={openBell} add={() => a.setForm({})} />
     <div className="matrix">
       <span className="axis top-l">Urgent</span><span className="axis top-r">Not urgent</span>
       {BOXES.map(([q, name, hint]) => {
@@ -57,13 +59,13 @@ export function ChartScreen({ v, now, a }: ScreenProps) {
     </div>
     <p className="note">Tasks place themselves at first: your three priorities count as important, and anything due within two days as urgent. Drag one, or tap it, to decide for yourself.</p>
     {open && (
-      <Sheet label="Place on the chart" close={() => setOpen(null)}>
-        <h2>{open.title}</h2>
+      <Sheet label={open.title} close={() => setOpen(null)}>
+        <div className="top"><button className="mini" aria-label="Close" onClick={() => setOpen(null)}><Icon name="close" /></button><b className="grow">{open.title}</b><button className="link" onClick={() => { a.setForm({ task: open }); setOpen(null); }}>Edit</button></div>
+        <TaskActions t={open} a={a} after={() => setOpen(null)} />
+        <div className="lab">Its place on the chart</div>
         {BOXES.map(([q, name, hint]) => (
           <label className="pick" key={q}><input type="radio" name="quad" checked={quadOf(open, now) === q} onChange={() => { place(open, q); setOpen(null); }} /><span><b>{name}</b><small>{hint}</small></span></label>
         ))}
-        <button className="btn full" onClick={() => { a.setForm({ task: open }); setOpen(null); }}>Edit task</button>
-        {open.status === 'stored' && <button className="btn full" onClick={() => { a.save({ ...open, status: 'priority' }); setOpen(null); }}>Move to Priority</button>}
       </Sheet>
     )}
   </>;

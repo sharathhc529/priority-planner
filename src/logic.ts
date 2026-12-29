@@ -5,6 +5,8 @@ export const BLOCK = 15;
 const MIN = 60_000;
 
 export const startOfDay = (t: number) => new Date(t).setHours(0, 0, 0, 0);
+/** The value a date and time field wants, in local time. */
+export const toField = (t: number) => new Date(t - new Date(t).getTimezoneOffset() * MIN).toISOString().slice(0, 16);
 export const isTask = (i: Item): i is Task => i.type === 'task';
 export const isEvent = (i: Item): i is FixedEvent => i.type === 'event';
 
@@ -39,8 +41,12 @@ export function views(items: Item[], now: number) {
   const live = items.filter((i) => !i.deletedAt);
   const tasks = live.filter(isTask);
   const priority = tasks.filter((t) => t.status === 'priority').sort((a, b) => place(a) - place(b));
-  const events = live.filter(isEvent).filter((e) => e.at > now && startOfDay(e.at) === startOfDay(now)).sort((a, b) => a.at - b.at);
   const today = startOfDay(now);
+  /** Everything still to come. Only today's count when working out what fits. */
+  const meetings = live.filter(isEvent).filter((e) => e.at > now).sort((a, b) => a.at - b.at);
+  const events = meetings.filter((e) => startOfDay(e.at) === today);
+  // Stored tasks have deadlines too, and must not pass unseen.
+  const dueSoon = tasks.filter((t) => t.status !== 'done' && t.due && startOfDay(t.due) <= today);
   return {
     priority,
     running: priority.find(isRunning) ?? null,
@@ -48,11 +54,12 @@ export function views(items: Item[], now: number) {
     stored: tasks.filter((t) => t.status === 'stored').sort((a, b) => place(a) - place(b)),
     done: tasks.filter((t) => t.status === 'done').sort((a, b) => (b.doneAt ?? b.updatedAt) - (a.doneAt ?? a.updatedAt)),
     events,
+    meetings,
     blocksToday: items.filter(isTask).flatMap((t) => t.blocks).filter((b) => b.at >= today).length,
     doneToday: tasks.filter((t) => t.status === 'done' && (t.doneAt ?? 0) >= today).length,
     ahead: [
-      ...events.map((e) => ({ id: e.id, at: e.at, title: e.title, due: false })),
-      ...priority.filter((t) => t.due && startOfDay(t.due) <= today).map((t) => ({ id: t.id, at: t.due!, title: t.title, due: true })),
+      ...[...events, ...meetings.slice(events.length, events.length + 3)].map((e) => ({ id: e.id, at: e.at, title: e.title, due: false })),
+      ...dueSoon.map((t) => ({ id: t.id, at: t.due!, title: t.title, due: true })),
     ].sort((a, b) => a.at - b.at),
   };
 }
@@ -88,6 +95,10 @@ export function dueText(due: number, now: number) {
   if (days === 0) return `Due ${clock(due)} today`;
   if (days === 1) return `Due ${clock(due)} tomorrow`;
   return `Due ${new Date(due).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`;
+}
+export function dayText(t: number, now: number) {
+  const days = Math.round((startOfDay(t) - startOfDay(now)) / 86_400_000);
+  return days === 1 ? 'Tomorrow' : new Date(t).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 }
 export function age(t: number, now: number) {
   const d = Math.round((startOfDay(now) - startOfDay(t)) / 86_400_000);

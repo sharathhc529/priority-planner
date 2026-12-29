@@ -1,8 +1,10 @@
 import type { Actions, ScreenProps } from '../App';
 import type { Task } from '../types';
-import { blockLeft, dur, minutesDone } from '../logic';
-import { Progress } from '../Progress';
+import { about, blockLeft, dueText, dur, minutesDone } from '../logic';
+import { Header } from '../Header';
 import { Icon } from '../Icon';
+import { Progress } from '../Progress';
+import { TaskRow } from '../TaskRow';
 
 export function Running({ t, now, a }: { t: Task; now: number; a: Actions }) {
   const total = t.run!.minutes * 60, left = Math.ceil(blockLeft(t, now) / 1000);
@@ -10,7 +12,7 @@ export function Running({ t, now, a }: { t: Task; now: number; a: Actions }) {
   return (
     <section className="run">
       <div className="state">{left ? 'Running' : 'Block finished'}</div>
-      <h2>{t.title}</h2>
+      <button className="open" aria-label={`Open ${t.title}`} onClick={() => a.setForm({ task: t })}><h2>{t.title}</h2></button>
       <div className="time"><b role="timer">{two(Math.floor(left / 60))}:{two(left % 60)}</b><span>left of {t.run!.minutes}</span></div>
       <div className="bar"><i style={{ width: `${100 - (left / total) * 100}%` }} /></div>
       <div className="row">
@@ -18,24 +20,33 @@ export function Running({ t, now, a }: { t: Task; now: number; a: Actions }) {
         {[5, 15, 30].map((m) => <button key={m} className="btn line-btn plus" aria-label={`Add ${m} minutes`} onClick={() => a.more(t, m)}>+{m}</button>)}
       </div>
       <div className="whole"><span>Whole task</span><Progress t={t} now={now} /></div>
-      <button className="btn line-btn full" onClick={() => a.done(t)}>Task is done</button>
+      <button className="btn line-btn full" onClick={() => a.done(t)}><Icon name="done" />Task is done</button>
     </section>
   );
 }
 
-export function DoingScreen({ v, now, a, go }: ScreenProps) {
+export const Paused = ({ v, now, a }: { v: ScreenProps['v']; now: number; a: Actions }) => <>
+  {v.paused.map((t) => <TaskRow key={t.id} t={t} now={now} a={a} bar meta={`${dur(minutesDone(t))} of ${dur(t.minutes)} done`} />)}
+</>;
+
+export function DoingScreen({ v, now, a, go, openBell }: ScreenProps) {
+  // With nothing under way, this offers something to start.
+  const idle = v.priority.filter((t) => t.id !== v.running?.id && !v.paused.includes(t));
+  const pick = idle.length ? idle : v.paused.length ? [] : v.stored.slice(0, 3);
   return <>
-    <header><div><h1>Doing</h1><p>One thing. You can stop when it ends.</p></div></header>
-    {v.running ? <>
-      <Running t={v.running} now={now} a={a} />
-      <p className="note">Pause keeps the time you have left, and Resume carries on from there. The + buttons add minutes to this block.</p>
-    </> : !v.paused.length && <p className="empty">Nothing running or paused.</p>}
+    <Header title="Doing" sub="One thing. You can stop when it ends." settings={openBell} add={() => a.setForm({ dest: 'priority' })} />
+    {v.running && <Running t={v.running} now={now} a={a} />}
     {v.paused.length > 0 && <section>
       <h3>Paused</h3>
-      <div className="list">{v.paused.map((t) => (
-        <div className="card line" key={t.id}><Icon name="pause" /><span className="grow">{t.title}<Progress t={t} now={now} /></span><small>{t.run ? `${Math.ceil(blockLeft(t, now) / 60_000)}m left` : `${dur(minutesDone(t))} of ${dur(t.minutes)}`}</small>
-          <button className={`btn small ${v.running ? '' : 'green'}`} aria-label={`Resume ${t.title}`} onClick={() => a.start(t)}>Resume</button></div>
-      ))}</div>
+      <div className="list"><Paused v={v} now={now} a={a} /></div>
+    </section>}
+    {!v.running && pick.length > 0 && <section>
+      <h3>{v.paused.length ? 'Or start another' : 'Pick one to start'}</h3>
+      <div className="list">{pick.map((t) => <TaskRow key={t.id} t={t} now={now} a={a} meta={t.due ? <span className="warn">{dueText(t.due, now)}</span> : about(t)} />)}</div>
+    </section>}
+    {!v.running && !v.paused.length && !pick.length && <section className="card hero">
+      <h2>Nothing to start yet</h2><p>Add one small thing, then press play.</p>
+      <div className="row"><button className="btn green grow" onClick={() => a.setForm({ dest: 'priority' })}><Icon name="plus" />Add a task</button></div>
     </section>}
     <section className="card line count"><b>{v.blocksToday}</b>
       <div className="grow"><strong>block{v.blocksToday !== 1 && 's'} finished today</strong><small>Two or three a day is the target</small></div>

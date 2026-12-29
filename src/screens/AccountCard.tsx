@@ -15,7 +15,7 @@ export function AccountCard({ mode, name, email, onLeave, onSignIn, demo }: Acco
   return (
     <section className="who" aria-label="Account">
       <div className="whois">
-        <span className="face" aria-hidden="true">{who.trim().charAt(0).toUpperCase()}</span>
+        <span className="avatar" aria-hidden="true">{who.trim().charAt(0).toUpperCase()}</span>
         <div><b>{who}</b>{onLeave ? <small>{email || 'Signed in with Google'}</small> : <small>{demo ? 'Your Google account shows here in the live app' : 'Not signed in'}</small>}</div>
       </div>
       {onLeave && <>

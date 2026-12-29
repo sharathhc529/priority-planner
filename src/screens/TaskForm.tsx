@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { Actions } from '../App';
 import type { Kind, Task } from '../types';
-import { dur, newTask, startOfDay } from '../logic';
+import { clock, dur, newTask, startOfDay, toField } from '../logic';
+import { TaskActions } from '../TaskRow';
 import { keepChoice, lastChoice, type Calendar } from '../calendar';
 import { TimeField } from '../TimeField';
 import { Icon } from '../Icon';
@@ -11,10 +12,25 @@ import { KINDS } from './Stored';
 const DRAFT = 'now.draft';
 const readDraft = () => { try { return localStorage.getItem(DRAFT) ?? ''; } catch { return ''; } };
 const keepDraft = (t: string) => { try { t ? localStorage.setItem(DRAFT, t) : localStorage.removeItem(DRAFT); } catch { /* only a convenience */ } };
-/** The value a datetime-local field wants, in local time. */
-const toField = (t: number) => new Date(t - new Date(t).getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 
-export function TaskForm({ task, dest, a, full, cal, now }: { cal: Calendar; now: number; task?: Task; dest?: 'priority' | 'stored'; a: Actions; full: boolean }) {
+/** A finished task isn't edited, only brought back or deleted. Everything else is a form. */
+export function TaskForm(p: { cal: Calendar; now: number; task?: Task; dest?: 'priority' | 'stored'; a: Actions; full: boolean }) {
+  return p.task?.status === 'done' ? <Finished task={p.task} a={p.a} /> : <Form {...p} />;
+}
+
+function Finished({ task, a }: { task: Task; a: Actions }) {
+  const close = () => a.setForm(null), at = task.doneAt ?? task.updatedAt;
+  return (
+    <Sheet label={task.title} close={close}>
+      <div className="top"><button className="mini" aria-label="Close" onClick={close}><Icon name="close" /></button><b>{task.title}</b></div>
+      <p>Finished {new Date(at).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}, {clock(at)}.</p>
+      <TaskActions t={task} a={a} after={close} />
+      <button className="btn quiet full" onClick={() => { close(); a.remove(task); }}>Delete task</button>
+    </Sheet>
+  );
+}
+
+function Form({ task, dest, a, full, cal, now }: { cal: Calendar; now: number; task?: Task; dest?: 'priority' | 'stored'; a: Actions; full: boolean }) {
   const [title, setTitle] = useState(task?.title ?? readDraft());
   const [minutes, setMinutes] = useState(task?.minutes ?? 15);
   const [where, setWhere] = useState<'priority' | 'stored'>(task ? (task.status === 'priority' ? 'priority' : 'stored') : dest ?? 'stored');
@@ -29,41 +45,51 @@ export function TaskForm({ task, dest, a, full, cal, now }: { cal: Calendar; now
   };
   const pickDay = (v: string) => { setDay(v); setTime(v ? time || '18:00' : ''); };
   useEffect(() => { if (!task) keepDraft(title); }, [task, title]);
+  const [leaving, setLeaving] = useState(false);
   const close = () => a.setForm(null);
-  const asks = full && task?.status !== 'priority';
+  const asks = full && !task;
   const times = [15, 30, 60, 120];
   if (!times.includes(minutes)) times.push(minutes);
   times.sort((x, y) => x - y);
 
+  const fields = { title: title.trim() || (task?.title ?? ''), minutes, kind, due: day ? new Date(`${day}T${time || '18:00'}`).getTime() : null };
+  const edited = Boolean(task && (fields.title !== task.title || minutes !== task.minutes || kind !== task.kind || fields.due !== task.due || (cal.available && day && on !== Boolean(task.cal))));
+  /** Closing never throws away changes without asking. */
+  const leave = () => (edited && !leaving ? setLeaving(true) : close());
+  const withEdits = (): Task => ({ ...task!, ...fields, cal: cal.available ? on && fields.due !== null : task!.cal });
+
   const submit = () => {
     if (!title.trim()) return;
-    const fields = { title: title.trim(), minutes, kind, due: day ? new Date(`${day}T${time || '18:00'}`).getTime() : null, status: where };
     const put = cal.available && on && fields.due !== null;
     if (cal.available && fields.due !== null) keepChoice(on);
     if (put && !cal.ready()) cal.connect();
     if (!task) keepDraft('');
     close();
-    a.save(task ? { ...task, ...fields, cal: cal.available ? put : task.cal, run: where === 'priority' ? task.run : null } : newTask({ ...fields, cal: put }));
+    if (!task) a.save(newTask({ ...fields, status: where, cal: put }));
+    else if (edited) a.save(withEdits());
   };
 
   return (
-    <Sheet label={task ? 'Edit task' : 'New task'} close={close}>
+    <Sheet label={task ? 'Edit task' : 'New task'} close={leave}>
       <form className="form" onSubmit={(e) => { e.preventDefault(); submit(); }}>
-        <div className="top"><button type="button" className="mini" aria-label="Close" onClick={close}><Icon name="close" /></button><b>{task ? 'Edit task' : 'New task'}</b></div>
-        <label className="lab" htmlFor="task-title">What is the first concrete action?</label>
-        <textarea id="task-title" maxLength={500} rows={2} autoFocus placeholder="Open the doc and type the two job dates" value={title} onChange={(e) => setTitle(e.target.value)}
+        <div className="top"><button type="button" className="mini" aria-label="Close" onClick={leave}><Icon name="close" /></button><b>{task ? (task.status === 'priority' ? 'In Priority' : 'In Stored') : 'New task'}</b></div>
+        {task && <TaskActions t={task} a={a} after={close} get={withEdits} />}
+        <label className="lab" htmlFor="task-title">{task ? 'Task' : 'What is the first concrete action?'}</label>
+        <textarea id="task-title" maxLength={500} rows={2} autoFocus={!task} placeholder="Open the doc and type the two job dates" value={title} onChange={(e) => setTitle(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); } }} />
-        <small>If you would hesitate before starting it, cut it smaller.</small>
+        {!task && <small>If you would hesitate before starting it, cut it smaller.</small>}
 
         <div className="lab">How long</div>
         <div className="seg">{times.map((m) => <button type="button" key={m} aria-pressed={minutes === m} onClick={() => setMinutes(m)}>{dur(m)}{m === 120 && '+'}</button>)}</div>
 
+        {!task && <>
         <div className="lab">Where it goes</div>
         <label className="pick"><input type="radio" name="dest" checked={where === 'stored'} onChange={() => setWhere('stored')} /><span><b>Stored</b><small>Safe, waiting, not today's job</small></span></label>
         <label className="pick"><input type="radio" name="dest" checked={where === 'priority'} onChange={() => setWhere('priority')} /><span><b>Priority</b>
           <small className={asks ? 'warn' : ''}>{asks ? 'Full, will ask which one steps aside' : 'One of your three'}</small></span></label>
+        </>}
 
-        {where === 'stored' && <div className="chips">{KINDS.map(([k, one]) => <button type="button" key={k} aria-pressed={kind === k} onClick={() => setKind(k)}>{one}</button>)}</div>}
+        {where === 'stored' && <div className="chips" role="group" aria-label="What kind">{KINDS.map(([k, one]) => <button type="button" key={k} aria-pressed={kind === k} onClick={() => setKind(k)}>{one}</button>)}</div>}
 
         <label className="lab" htmlFor="task-due">Deadline (optional)</label>
         <div className="pair">
@@ -73,7 +99,10 @@ export function TaskForm({ task, dest, a, full, cal, now }: { cal: Calendar; now
         {day && <button type="button" className="link left" onClick={() => pickDay('')}>Remove deadline</button>}
         {cal.available && day && <label className="tick"><input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} />Add to Google Calendar</label>}
 
-        <button className="btn dark full" disabled={!title.trim()}>Save it</button>
+        <div className="savebar">
+          {leaving && <p className="warn" role="alert">You changed this task. Save it?</p>}
+          <div className="row">{leaving && <button type="button" className="btn grow" onClick={close}>Discard</button>}<button className="btn dark grow" disabled={!title.trim()}>{task ? 'Save changes' : 'Save it'}</button></div>
+        </div>
         {task && <button type="button" className="btn quiet full" onClick={() => { close(); a.remove(task); }}>Delete task</button>}
       </form>
     </Sheet>

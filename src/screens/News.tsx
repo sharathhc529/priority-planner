@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Header } from '../Header';
 import { Icon } from '../Icon';
 import { Sheet } from '../Sheet';
 import { MAX_CHANNELS, PARTS, canFind, findPlace, getChannels, getNews, getPlace, keepChannels, keepPlace, keptNews, locationAllowed, searchPlace, type Channels, type News, type Part, type Place, type Story } from '../news';
@@ -62,7 +63,7 @@ function ChannelSheet({ part, name, all, change, close }: { part: Part; name: st
   );
 }
 
-export function NewsScreen({ now, demo }: { now: number; demo?: boolean }) {
+export function NewsScreen({ now, demo, openBell }: { now: number; demo?: boolean; openBell: () => void }) {
   const [place, setPlace] = useState(getPlace);
   const [mine, setMine] = useState(getChannels);
   const [news, setNews] = useState<News | null>(() => keptNews(getPlace(), getChannels()));
@@ -91,13 +92,12 @@ export function NewsScreen({ now, demo }: { now: number; demo?: boolean }) {
     void locationAllowed().then((ok) => { if (ok) return findPlace().then(pick); }).catch(() => { /* the button is still there */ });
   }, [demo, pick]);
 
-  if (demo) return <><header><div><h1>News</h1></div></header><p className="empty">News shows in the live app, not in this preview.</p></>;
+  if (demo) return <><Header title="News" sub="What's going on" settings={openBell} /><p className="empty">News shows in the live app, not in this preview.</p></>;
   const title = { local: place?.city ?? 'Where you live', country: place?.country ?? 'Your country', world: 'World' };
   return <>
-    <header>
-      <div><h1>News</h1><p>{news ? `Updated ${ago(news.made, now)}` : 'The stories most outlets are covering'}</p></div>
+    <Header title="News" sub={news ? `Updated ${ago(news.made, now)}` : 'The stories most outlets are covering'} settings={openBell}>
       <button className="btn small" disabled={state === 'loading'} onClick={() => void load()}>{state === 'loading' ? 'Loading…' : 'Refresh'}</button>
-    </header>
+    </Header>
     {state === 'failed' && <p className="note warn" role="alert">{news ? "Couldn't get the latest, so some of this may be old." : "Couldn't load the news. Check your connection."}</p>}
     {place
       ? <p className="where">News for {place.city}, {place.country}. <button className="link" onClick={() => setSheet('place')}>Change</button></p>
