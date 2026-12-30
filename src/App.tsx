@@ -235,13 +235,10 @@ export function App({ store, name, onLeave, demo, askCalendar, drive, onSignIn, 
           <a key={id} className={n < BAR ? '' : 'extra'} href={`#${id}`} aria-current={tab === id ? 'page' : undefined}><Icon name={id} /><span>{label}</span>{id === 'remind' && v.calling.length > 0 && <em aria-label={`${v.calling.length} need you`}>{v.calling.length}</em>}</a>
         ))}
         <button className="more" aria-current={TABS.findIndex(([t]) => t === tab) >= BAR ? 'page' : undefined} aria-label="More tabs" onClick={() => setMore(true)}><Icon name={TABS.findIndex(([t]) => t === tab) >= BAR ? tab : 'more'} /><span>{TABS.findIndex(([t]) => t === tab) >= BAR ? TABS.find(([t]) => t === tab)![1] : 'More'}</span></button>
-        <button className="account" onClick={() => setData(true)}>
-          <b>{name ?? 'This device only'}</b>
-          <small>{store.mode === 'drive' ? (sync?.state === 'saved' ? 'Saved in your Google Drive' : sync?.state === 'saving' ? 'Saving to your Google Drive' : 'Waiting to sync') : store.mode === 'cloud' ? 'Google Drive and backup' : 'Backup and deleted tasks'}</small>
+        <button className="account" onClick={() => setBell(true)}>
+          <Icon name="gear" /><span><b>Settings</b>
+          <small>{up.next ? `Version ${up.next.version} is ready` : store.mode === 'drive' && sync && sync.state !== 'saved' ? (sync.state === 'saving' ? 'Saving to your Google Drive' : 'Waiting to sync') : name ?? (onSignIn ? 'Guest, not signed in' : 'This device only')}</small></span>
         </button>
-        <button className="version" onClick={() => setBell(true)}>{onSignIn ? 'Settings and sign in' : onLeave ? 'Settings and sign out' : 'Settings'}</button>
-        <button className="version" onClick={() => setAbout(true)}>{up.next ? `Update to ${up.next.version}` : `About, version ${VERSION}`}</button>
-        {canSendFeedback && !demo && <button className="version" onClick={() => setTalk(true)}>Send feedback</button>}
       </nav>
       <main>
         {error && <p className="note warn" role="alert">{error}</p>}
