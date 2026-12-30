@@ -105,7 +105,7 @@ export function useBusy({ ask, who, sample }: GoogleCals) {
   const [accounts, setAccounts] = useState<Linked[]>(() => (sample ?? read(who))?.accounts ?? []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const working = useRef(false), cur = useRef(accounts);
+  const working = useRef(false), tried = useRef(0), cur = useRef(accounts);
   const passes = useRef<Record<string, Access>>({});
   useState(() => { try { passes.current = JSON.parse(sessionStorage.getItem(PASS) ?? '{}') ?? {}; } catch { /* asks again */ } });
   const pass = (email: string) => { const p = passes.current[email]; return p?.until > Date.now() ? p : null; };
@@ -180,7 +180,7 @@ export function useBusy({ ask, who, sample }: GoogleCals) {
   // Reads again by itself while Google's permission lasts, about an hour.
   useEffect(() => {
     if (sample) return;
-    const look = () => { const old = cur.current.filter((x) => (x.url ? Date.now() - x.at > 30 * 60_000 : pass(x.email) && Date.now() - x.at > 10 * 60_000)).map((x) => x.email); if (!document.hidden && navigator.onLine && old.length && !working.current) void run(() => Promise.all([...ready(old), ...links(old)])); };
+    const look = () => { const old = cur.current.filter((x) => (x.url ? Date.now() - x.at > 30 * 60_000 : pass(x.email) && Date.now() - x.at > 10 * 60_000)).map((x) => x.email); if (!document.hidden && navigator.onLine && old.length && !working.current && Date.now() - tried.current > 10 * 60_000) { tried.current = Date.now(); void run(() => Promise.all([...ready(old), ...links(old)])); } };
     look();
     const t = setInterval(look, 60_000);
     document.addEventListener('visibilitychange', look);
