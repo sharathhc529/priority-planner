@@ -3,7 +3,8 @@ import { App } from './App';
 import { BRING, localStore } from './store/local';
 import { Privacy } from './screens/Privacy';
 import { sample } from './sample';
-import { askGoogle, CALENDAR, DRIVE, loadGoogle, whoIs, type Access, type Account } from './google';
+import { forgetBusy } from './busy';
+import { askGoogle, CALENDAR, DRIVE, loadGoogle, LOOK, whoIs, type Access, type Account } from './google';
 import { driveFileStore } from './store/driveFile';
 
 type Cloud = typeof import('./store/firestore');
@@ -63,9 +64,11 @@ function CloudRoot() {
   };
   const askCalendar = (hint?: string | null) => () => askGoogle([CALENDAR], { hint: hint ?? undefined });
 
-  if (cloud && user && store) return <App key={uid} store={store} name={user.displayName ?? 'You'} email={user.email ?? ''} onLeave={cloud.leave} askCalendar={askCalendar(user.email)} drive={drive} />;
-  if (account && own && user !== undefined) return <App key={account.sub} store={own} own={own} name={account.name} email={account.email} askCalendar={askCalendar(account.email)}
-    onLeave={async (force) => { await own.leave(force); localStorage.removeItem(ACCOUNT); location.reload(); }} />;
+  const look = (hint?: string) => askGoogle(LOOK, hint ? { hint } : { choose: true });
+
+  if (cloud && user && store) return <App key={uid} store={store} name={user.displayName ?? 'You'} email={user.email ?? ''} onLeave={async () => { await cloud.leave(); forgetBusy(); }} askCalendar={askCalendar(user.email)} askLook={look} drive={drive} />;
+  if (account && own && user !== undefined) return <App key={account.sub} store={own} own={own} name={account.name} email={account.email} askCalendar={askCalendar(account.email)} askLook={look}
+    onLeave={async (force) => { await own.leave(force); forgetBusy(); localStorage.removeItem(ACCOUNT); location.reload(); }} />;
   if (guest && user !== undefined) return <App key="guest" store={local} name="Guest" onSignIn={() => void signIn(true)} notice={error} />;
   return (
     <main className="gate">
