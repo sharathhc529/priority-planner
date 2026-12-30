@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import type { ScreenProps } from '../App';
 import type { Busy, Cal, Day, GoogleCals, Linked } from '../busy';
-import { addDays, DAYS, freeTime, HOUR, hours, MINE, MOST, openings, own, plan, setHours, taken, useBusy } from '../busy';
+import { addDays, checkLink, DAYS, freeTime, HOUR, hours, MINE, MOST, openings, own, plan, setHours, taken, useBusy } from '../busy';
 import { clock, dur, startOfDay } from '../logic';
 import { between } from '../repeat';
 import { Icon } from '../Icon';
@@ -14,7 +14,38 @@ const small = (h: number) => `${h % 12 || 12}${h % 24 < 12 ? 'a' : 'p'}`;
 interface Mark { key: string; at: number; kind: 'task' | 'remind'; title: string; open: () => void }
 const NEED = [[30, '30 min'], [60, '1 hour'], [120, '2 hours'], [240, '4 hours']] as const;
 
-function Choose({ accounts, close, save, drop, add }: { accounts: Linked[]; close: () => void; save: (c: Cal[], h: [number, number]) => void; drop?: (email: string) => void; add?: () => void }) {
+function LinkSheet({ close, add }: { close: () => void; add: (url: string, name: string) => Promise<string> }) {
+  const [text, setText] = useState(''), [title, setTitle] = useState(''), [wrong, setWrong] = useState(''), [busy, setBusy] = useState(false);
+  const go = async (e: FormEvent) => {
+    e.preventDefault();
+    const c = checkLink(text);
+    if (!c.url) return setWrong(c.wrong!);
+    setBusy(true); setWrong('');
+    const w = await add(c.url, title);
+    setBusy(false);
+    if (w) setWrong(w); else close();
+  };
+  return (
+    <Sheet label="Add a calendar link" close={close}>
+      <div className="top"><button className="mini" aria-label="Close" onClick={close}><Icon name="close" /></button><b>Add a calendar link</b></div>
+      <form className="form stackin" onSubmit={go}>
+        <label className="lab" htmlFor="cal-link">Link</label>
+        <input id="cal-link" value={text} autoComplete="off" autoCapitalize="none" spellCheck={false} inputMode="url" placeholder="Paste it here" onChange={(e) => { setText(e.target.value); setWrong(''); }} />
+        <label className="lab" htmlFor="cal-name">Name (optional)</label>
+        <input id="cal-name" value={title} maxLength={40} autoComplete="off" placeholder="Work, Family" onChange={(e) => setTitle(e.target.value)} />
+        {wrong && <p className="warn" role="alert">{wrong}</p>}
+        <button className="btn dark full" disabled={!text.trim() || busy}>{busy ? 'Reading…' : 'Add calendar'}</button>
+      </form>
+      <details className="extra"><summary>Where to find the link</summary>
+        <p><b>Google:</b> on a computer, open Calendar settings, choose the calendar, then Integrate calendar. Copy “Secret address in iCal format”.</p>
+        <p><b>Outlook:</b> on the web, open Settings, Calendar, Shared calendars. Publish the calendar and copy the ICS link.</p>
+        <p><b>iCloud:</b> share the calendar as a Public Calendar and copy its link.</p></details>
+      <p>Anyone with this link can read that calendar, so don't share it. It's kept on this device only. The app's Google script fetches the calendar each time and keeps nothing.</p>
+    </Sheet>
+  );
+}
+
+function Choose({ accounts, close, save, drop, add, link }: { accounts: Linked[]; close: () => void; save: (c: Cal[], h: [number, number]) => void; drop?: (email: string) => void; add?: () => void; link?: () => void }) {
   const cals = accounts.flatMap((x) => x.cals);
   const [flip, setFlip] = useState<Set<string>>(new Set());
   const [[a, b], setH] = useState(hours);
@@ -25,9 +56,10 @@ function Choose({ accounts, close, save, drop, add }: { accounts: Linked[]; clos
       <div className="lab">Hours you plan in</div>
       <div className="span2"><select className="field" aria-label="Day starts" value={a} onChange={(e) => setH([+e.target.value, Math.max(b, +e.target.value + 1)])}>{Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{hourName(h)}</option>)}</select><span>to</span>
         <select className="field" aria-label="Day ends" value={b} onChange={(e) => setH([Math.min(a, +e.target.value - 1), +e.target.value])}>{Array.from({ length: 24 }, (_, h) => <option key={h} value={h + 1}>{hourName(h + 1)}</option>)}</select></div>
-      {accounts.map((x) => <div className="stackin" key={x.email}><div className="lab">{x.email}{drop && <button className="link" aria-label={`Remove ${x.email}`} onClick={() => drop(x.email)}>Remove</button>}</div>
+      {accounts.map((x) => <div className="stackin" key={x.email}><div className="lab">{x.url ? 'Added by link' : x.email}{drop && <button className="link" aria-label={`Remove ${x.url ? x.cals[0].name : x.email}`} onClick={() => drop(x.email)}>Remove</button>}</div>
         {x.cals.map((c) => <label className="pick" key={c.id}><input type="checkbox" checked={on(c)} onChange={() => setFlip((s) => { const n = new Set(s); if (!n.delete(c.id)) n.add(c.id); return n; })} /><i className="swatch" style={{ background: c.color }} /><span><b>{c.name}</b></span></label>)}</div>)}
-      {add && accounts.length < MOST && <button className="dashed" onClick={() => { close(); add(); }}><Icon name="plus" />{accounts.length ? 'Add another Google account' : 'Connect a Google account'}</button>}
+      {add && accounts.filter((x) => !x.url).length < MOST && <button className="dashed" onClick={() => { close(); add(); }}><Icon name="plus" />{accounts.some((x) => !x.url) ? 'Add another Google account' : 'Connect a Google account'}</button>}
+      {link && <button className="dashed" onClick={() => { close(); link(); }}><Icon name="plus" />Add a calendar link</button>}
       <button className="btn dark full" onClick={() => { close(); save(cals.map((c) => ({ ...c, on: on(c) })), [a, b]); }}>Save</button>
     </Sheet>
   );
@@ -35,7 +67,7 @@ function Choose({ accounts, close, save, drop, add }: { accounts: Linked[]; clos
 
 /** Thirty days on one page: each day is a strip of hours, and opens into its own log of taken and free time. */
 export function Ahead({ v, now, a, google, openSettings }: ScreenProps & { google: GoogleCals; openSettings: () => void }) {
-  const g = useBusy(google), [mine, setMine] = useState(hours), [choose, setChoose] = useState(false);
+  const g = useBusy(google), [mine, setMine] = useState(hours), [choose, setChoose] = useState(false), [linking, setLinking] = useState(false);
   const [shown, setShown] = useState<number | null>(startOfDay(now)), [need, setNeed] = useState(60);
   const cals = g.accounts.flatMap((x) => x.cals), on = cals.filter((c) => c.on), minute = Math.floor(now / 60_000);
   const colour = (b: Busy) => b.color ?? cals.find((c) => c.id === b.cal)?.color ?? '#646A62';
@@ -48,7 +80,7 @@ export function Ahead({ v, now, a, google, openSettings }: ScreenProps & { googl
   }, [v, minute]);
 
   // The oldest reading, so the time shown is true of every account.
-  const linked = g.accounts.length, synced = Math.min(...g.accounts.map((x) => x.at));
+  const linked = g.accounts.length, signed = g.accounts.filter((x) => !x.url).length, synced = Math.min(...g.accounts.map((x) => x.at));
 
   // The strips cover your hours, and stretch when something falls outside them.
   const hour = (d: Day, t: number) => (t - d.day) / HOUR;
@@ -80,11 +112,11 @@ export function Ahead({ v, now, a, google, openSettings }: ScreenProps & { googl
 
   return <>
     <div className="card gbar">
-      <span className="grow">{linked ? <><b>{on.length} calendar{on.length === 1 ? '' : 's'}{linked > 1 && ` from ${linked} accounts`}</b><small>{g.sample && 'Samples. '}{g.busy ? 'Reading…' : `Synced ${startOfDay(synced) === startOfDay(now) ? '' : `${name(synced)}, `}${clock(synced)}`}</small></>
+      <span className="grow">{linked ? <><b>{on.length} calendar{on.length === 1 ? '' : 's'}{signed > 1 && signed === linked && ` from ${signed} accounts`}</b><small>{g.sample && 'Samples. '}{g.busy ? 'Reading…' : `Synced ${startOfDay(synced) === startOfDay(now) ? '' : `${name(synced)}, `}${clock(synced)}`}</small></>
         : <><b>See your Google calendars here</b><small>{g.can ? "The app only looks. It can't change them, and what it reads stays on this device." : 'Sign in with Google first.'}</small></>}</span>
-      {g.can ? <button className={linked ? 'btn small' : 'btn green small'} disabled={g.busy} onClick={() => void g.sync()}>{linked ? 'Sync' : g.busy ? 'Reading…' : 'Connect'}</button> : <button className="btn small" onClick={openSettings}>Sign in</button>}
+      {g.can || linked ? <button className={linked ? 'btn small' : 'btn green small'} disabled={g.busy} onClick={() => void g.sync()}>{linked ? 'Sync' : g.busy ? 'Reading…' : 'Connect'}</button> : <button className="btn small" onClick={openSettings}>Sign in</button>}
       <button className="mini" aria-label="Calendars and hours" onClick={() => setChoose(true)}><Icon name="gear" /></button>
-      {linked > 0 && linked < MOST && !g.sample && <button className="link addacc" disabled={g.busy} onClick={() => void g.add()}>Add another Google account</button>}
+      {!g.sample && (linked > 0 || g.canLink) && <span className="addacc">{g.can && linked > 0 && signed < MOST && <button className="link" disabled={g.busy} onClick={() => void g.add()}>{signed ? 'Add another Google account' : 'Connect a Google account'}</button>}{g.canLink && <button className="link" disabled={g.busy} onClick={() => setLinking(true)}>{linked ? 'Add a link' : 'Or paste a calendar link'}</button>}</span>}
     </div>
     {g.error && <p className="warn" role="alert">{g.error}</p>}
     <div className="tiles">
@@ -119,6 +151,7 @@ export function Ahead({ v, now, a, google, openSettings }: ScreenProps & { googl
       </div>)}
       <div className="calkey wrap"><span><i className="swatch" style={{ background: MINE }} />Priority Planner</span>{on.map((c) => <span key={c.id}><i className="swatch" style={{ background: c.color }} />{c.name}</span>)}<span><i className="swatch maybe" style={{ '--c': '#646A62' } as object} />Not accepted yet</span><span><u className="task" />Task due</span><span><u className="remind" />Reminder</span></div>
     </section>
-{choose && <Choose accounts={g.accounts} close={() => setChoose(false)} drop={g.sample ? undefined : g.drop} add={g.can && !g.sample ? () => void g.add() : undefined} save={(c, h) => { setHours(...h); setMine(h); g.choose(c); }} />}
+    {linking && <LinkSheet close={() => setLinking(false)} add={g.addLink} />}
+    {choose && <Choose accounts={g.accounts} close={() => setChoose(false)} drop={g.sample ? undefined : g.drop} add={g.can && !g.sample ? () => void g.add() : undefined} link={g.canLink ? () => setLinking(true) : undefined} save={(c, h) => { setHours(...h); setMine(h); g.choose(c); }} />}
   </>;
 }

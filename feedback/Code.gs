@@ -1,6 +1,6 @@
 /**
  * Receives feedback from the app and emails it to the owner in one Gmail thread, with a second for blocked spam.
- * News.gs finds headlines. Runs as the owner, with permission only to send email and to read public web pages. See SETUP.md.
+ * News.gs finds headlines. Calendar.gs fetches calendar links. Runs as the owner, with permission only to send email and to read public web pages. See SETUP.md.
  */
 const OWNER = 'YOUR_EMAIL';
 const MIN = 60000, HOUR = 60 * MIN;
@@ -13,6 +13,7 @@ function doPost(e) {
   try {
     const data = JSON.parse((e && e.postData && e.postData.contents || '').slice(0, 10000));
     if (data.kind === 'news') return ContentService.createTextOutput(JSON.stringify(news(data))).setMimeType(ContentService.MimeType.JSON);
+    if (data.kind === 'calendar') return ContentService.createTextOutput(JSON.stringify(calendar(data))).setMimeType(ContentService.MimeType.JSON);
     // "website" is hidden from people. Only bots fill it in.
     if (data.website) return answer(true);
     // Older versions sent guests' names. They are thrown away.
@@ -100,7 +101,7 @@ function send(kind, body, from) {
   store.setProperty(key, sent.threadId);
 }
 
-/** For news lookups. */
+/** For news and calendar lookups. */
 function underLimit(name, limit) {
   const store = PropertiesService.getScriptProperties();
   const today = Utilities.formatDate(new Date(), 'Asia/Kolkata', 'yyyy-MM-dd');
