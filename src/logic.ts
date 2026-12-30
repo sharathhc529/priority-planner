@@ -1,4 +1,4 @@
-import type { FixedEvent, Item, Quad, Repeat, Task } from './types';
+import type { FixedEvent, Item, Quad, Repeat, Slots, Task } from './types';
 import { needsYou } from './repeat';
 
 export const MAX_PRIORITY = 3;
@@ -10,6 +10,7 @@ export const startOfDay = (t: number) => new Date(t).setHours(0, 0, 0, 0);
 export const toField = (t: number) => new Date(t - new Date(t).getTimezoneOffset() * MIN).toISOString().slice(0, 16);
 export const isTask = (i: Item): i is Task => i.type === 'task';
 export const isRepeat = (i: Item): i is Repeat => i.type === 'repeat';
+export const isSlots = (i: Item): i is Slots => i.type === 'slots';
 export const isEvent = (i: Item): i is FixedEvent => i.type === 'event';
 
 /** Sort key: where it was dragged to, or oldest first in Priority and newest first in Stored. */
@@ -71,8 +72,10 @@ export function views(items: Item[], now: number) {
   const priority = tasks.filter((t) => t.status === 'priority').sort((a, b) => place(a) - place(b));
   const today = startOfDay(now);
   /** Everything still to come. Only today's count when working out what fits. */
-  const meetings = live.filter(isEvent).filter((e) => e.at > now).sort((a, b) => a.at - b.at);
-  const events = meetings.filter((e) => startOfDay(e.at) === today);
+  const allEvents = live.filter(isEvent).sort((a, b) => a.at - b.at);
+  const meetings = allEvents.filter((e) => (e.end ?? e.at) > now);
+  const events = meetings.filter((e) => e.at > now && !e.allDay && startOfDay(e.at) === today);
+  const soon = meetings.filter((e) => startOfDay(e.at) <= today), coming = meetings.filter((e) => startOfDay(e.at) > today).slice(0, 3);
   // Stored tasks have deadlines too, and must not pass unseen.
   const dueSoon = tasks.filter((t) => t.status !== 'done' && t.due && startOfDay(t.due) <= today);
   const repeats = live.filter(isRepeat).filter((r) => !r.doneAt).sort((a, b) => a.next - b.next);
@@ -91,12 +94,14 @@ export function views(items: Item[], now: number) {
     done: tasks.filter((t) => t.status === 'done').sort((a, b) => (b.doneAt ?? b.updatedAt) - (a.doneAt ?? a.updatedAt)),
     events,
     meetings,
+    allEvents,
+    slots: live.filter(isSlots).sort((a, b) => b.createdAt - a.createdAt),
     /** Every stretch of work on any task. */
     blocks: tasks.flatMap((t) => t.blocks),
     ahead: [
-      ...[...events, ...meetings.slice(events.length, events.length + 3)].map((e) => ({ id: e.id, at: e.at, title: e.title, due: false })),
-      ...calling.map((r) => ({ id: r.id, at: r.next, title: r.title, due: true })),
-      ...dueSoon.map((t) => ({ id: t.id, at: t.due!, title: t.title, due: true })),
+      ...[...soon, ...coming].map((e) => ({ id: e.id, at: e.at, title: e.title, due: false, allDay: e.allDay })),
+      ...calling.map((r) => ({ id: r.id, at: r.next, title: r.title, due: true, allDay: false })),
+      ...dueSoon.map((t) => ({ id: t.id, at: t.due!, title: t.title, due: true, allDay: false })),
     ].sort((a, b) => a.at - b.at),
   };
 }
@@ -152,6 +157,7 @@ export const newEvent = (title: string, at: number, now = Date.now()): FixedEven
   id: crypto.randomUUID(), type: 'event', title, at, createdAt: now, updatedAt: now, deletedAt: null,
 });
 
+export const newSlots = (p: Partial<Slots> & { title: string; windows: Slots['windows']; minutes: number; gap: number }, now = Date.now()): Slots => ({ id: crypto.randomUUID(), type: 'slots', createdAt: now, updatedAt: now, deletedAt: null, ...p });
 export const newRepeat = (p: Partial<Repeat> & { title: string; next: number }, now = Date.now()): Repeat => ({
   id: crypto.randomUUID(), type: 'repeat', first: p.next, every: 'year', rule: 'date', before: 7, doneAt: null, log: [], createdAt: now, updatedAt: now, deletedAt: null, ...p,
 });
@@ -165,6 +171,7 @@ export function parseBackup(text: string): Item[] {
     if (typeof i?.id !== 'string' || !i.id || i.id.includes('/') || typeof i.title !== 'string') throw new Error('Not a Now backup');
     const base = { createdAt: 0, updatedAt: 0, deletedAt: null };
     if (i.type === 'event' && typeof i.at === 'number') return { ...base, ...i } as FixedEvent;
+    if (i.type === 'slots' && i.minutes >= 5 && Array.isArray(i.windows) && i.windows.every((w: { from?: unknown; to?: unknown } | null) => Number.isFinite(w?.from) && Number.isFinite(w?.to))) return { ...base, ...i, gap: Math.max(0, Number(i.gap) || 0) } as Slots;
     if (i.type === 'repeat' && Number.isFinite(i.next) && Number.isFinite(i.first) && ['week', 'month', 'quarter', 'half', 'year', 'once'].includes(i.every) && ['date', 'nth', 'last'].includes(i.rule))
       return { ...newRepeat({ title: i.title, next: i.next }), ...base, ...i, before: Math.max(0, Math.min(365, Number(i.before) || 0)), amount: typeof i.amount === 'string' ? i.amount : null, log: Array.isArray(i.log) ? i.log.filter((l: { at?: unknown; due?: unknown } | null) => Number.isFinite(l?.at) && Number.isFinite(l?.due)) : [] } as Repeat;
     if (i.type !== 'task' || !['priority', 'stored', 'done'].includes(i.status) || typeof i.minutes !== 'number') throw new Error('Not a Now backup');

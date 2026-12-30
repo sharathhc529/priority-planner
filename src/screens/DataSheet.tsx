@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Actions } from '../App';
 import type { Item } from '../types';
-import { isEvent, mergeNewer, parseBackup } from '../logic';
+import { mergeNewer, parseBackup } from '../logic';
 import { DriveCard, type DriveStore } from './DriveCard';
 import type { SyncState } from '../store/driveFile';
 import { Icon } from '../Icon';
@@ -11,7 +11,7 @@ export function DataSheet({ items, a, close, mode, demo, drive, sync }: { drive?
   const [msg, setMsg] = useState('');
   const [text, setText] = useState('');
   const backup = () => JSON.stringify({ app: 'now', version: 1, savedAt: new Date().toISOString(), items }, null, 2);
-  const gone = items.filter((t) => t.deletedAt && !isEvent(t)).sort((x, y) => y.updatedAt - x.updatedAt).slice(0, 30);
+  const gone = items.filter((t) => t.deletedAt).sort((x, y) => y.updatedAt - x.updatedAt).slice(0, 30);
 
   const copy = () => navigator.clipboard.writeText(backup()).then(() => setMsg('Backup copied. Paste it somewhere safe.'), () => { setText(backup()); setMsg('Copying is blocked here. Select the text below instead.'); });
   const download = () => {

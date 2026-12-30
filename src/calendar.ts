@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Access } from './google';
-import type { Item, Store } from './types';
+import type { FixedEvent, Item, Store } from './types';
 import { MAX_CALENDAR, rrule } from './repeat';
 
 const API = 'https://www.googleapis.com/calendar/v3/calendars';
@@ -11,13 +11,17 @@ const LAST = 'now.calendarChoice';
 export const lastChoice = () => { try { return localStorage.getItem(LAST) === '1'; } catch { return false; } };
 export const keepChoice = (on: boolean) => { try { localStorage.setItem(LAST, on ? '1' : '0'); } catch { /* only a convenience */ } };
 
-const when = (i: Item) => (i.type === 'event' ? i.at : i.type === 'repeat' ? i.next : i.due);
-const sentOf = (i: Item) => (i.type === 'repeat' ? i.sent : i.calSync) ?? null;
+const when = (i: Item) => (i.type === 'event' ? i.at : i.type === 'repeat' ? i.next : i.type === 'slots' ? null : i.due);
+const sentOf = (i: Item) => (i.type === 'repeat' ? i.sent : i.type === 'event' ? i.sent ?? i.calSync : i.calSync) ?? null;
+/** An event with anything beyond a name and a time. */
+const more = (e: FixedEvent) => [e.end ?? 0, e.allDay ? 1 : 0, e.place ?? '', e.note ?? '', e.warn ?? 10];
+const short = (i: Item) => JSON.stringify([i.title, when(i), i.type === 'task' && i.status === 'done']);
 /** What the calendar should show for an item, or null for nothing. An item is up to date when this equals calSync. */
 export const wanted = (i: Item) => {
   const at = when(i);
   if (i.type === 'repeat') return i.cal && !i.deletedAt && !i.doneAt ? JSON.stringify([i.title, i.next, rrule(i), i.before, i.amount ?? '']) : null;
-  return i.cal && at && !i.deletedAt ? JSON.stringify([i.title, at, i.type === 'task' && i.status === 'done']) : null;
+  if (!i.cal || !at || i.deletedAt) return null;
+  return i.type === 'event' && more(i).join() !== '0,0,,,10' ? JSON.stringify([i.title, at, ...more(i)]) : short(i);
 };
 export const behind = (items: Item[]) => items.filter((i) => wanted(i) !== sentOf(i));
 
@@ -34,14 +38,24 @@ const eventBody = (i: Item) => {
       reminders: { useDefault: false, overrides: [...new Set([early, ...(early > 1 ? [1] : []), 0])].map((d) => ({ method: 'popup', minutes: d * 1440 })) },
     };
   }
+  if (i.type === 'event') {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone, date = (t: number) => { const d = new Date(t), two = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; };
+    const warn = i.warn ?? 10, end = i.end ?? i.at + 30 * 60_000;
+    return {
+      id: eventId(i), status: 'confirmed', summary: i.title, description: i.note ? `${i.note}\n\nFrom Priority Planner` : 'From Priority Planner', ...(i.place ? { location: i.place } : {}),
+      start: i.allDay ? { date: date(i.at) } : { dateTime: new Date(i.at).toISOString(), timeZone: zone }, end: i.allDay ? { date: date(end) } : { dateTime: new Date(end).toISOString(), timeZone: zone },
+      // For a whole day, Google counts back from midnight, so 16 hours is 8 am the day before.
+      reminders: { useDefault: false, overrides: i.allDay ? (warn >= 1440 ? [{ method: 'popup', minutes: 960 }] : []) : warn < 0 ? [] : [{ method: 'popup', minutes: warn }] },
+    };
+  }
   const at = when(i)!, done = i.type === 'task' && i.status === 'done';
   return {
     id: eventId(i), status: 'confirmed',
-    summary: i.type === 'event' ? i.title : `${done ? '✓' : 'Due:'} ${i.title}`,
+    summary: `${done ? '✓' : 'Due:'} ${i.title}`,
     description: 'From Priority Planner',
     start: { dateTime: new Date(at).toISOString() },
-    end: { dateTime: new Date(at + (i.type === 'event' ? 30 : 15) * 60_000).toISOString() },
-    reminders: { useDefault: false, overrides: done ? [] : [{ method: 'popup', minutes: i.type === 'event' ? 10 : 30 }] },
+    end: { dateTime: new Date(at + 15 * 60_000).toISOString() },
+    reminders: { useDefault: false, overrides: done ? [] : [{ method: 'popup', minutes: 30 }] },
   };
 };
 
@@ -114,7 +128,7 @@ export function useCalendar(items: Item[], store: Store, ask?: () => Promise<Acc
         await syncItems(access.token, latest.current, (i, sig, calId) => {
           // Uses the item as it is now, in case it was edited meanwhile.
           const cur = latest.current.find((x) => x.id === i.id);
-          if (cur) store.put([cur.type === 'repeat' ? { ...cur, sent: sig, calId } : { ...cur, calSync: sig, calId }]);
+          if (cur) store.put([cur.type === 'repeat' ? { ...cur, sent: sig, calId } : cur.type === 'event' ? { ...cur, sent: sig, calSync: sig && short(i), calId } : { ...cur, calSync: sig, calId }]);
         });
       } catch (e) {
         const s = (e as ApiError).status;

@@ -1,5 +1,6 @@
 /** Newest first. Add an entry whenever the version in package.json changes. */
 export const CHANGES: [string, string[]][] = [
+  ['3.3.0', ['The + button now adds a task, event or reminder', 'New Calendar tab with a month view', 'Events can have an end time, place and note, or last all day', 'Reminders are simpler to edit', 'Appointments, for times people can book, can be turned on in Settings']],
   ['3.2.0', ['Reminders keeps a log of when each one was done, and whether it was early or late']],
   ['3.1.1', ['Settings, backups, feedback and About are in one place']],
   ['3.1.0', ['New Reminders tab for renewals, premiums and bills that come round again', 'Reminds you as many days before as you choose, here and on Google Calendar', 'A year wheel shows which months are busy', 'On a phone, Tags, Done, Chart and News are under More']],
