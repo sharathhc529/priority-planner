@@ -1,6 +1,8 @@
 /** Google's own permission window. Returns a key that lasts about an hour. Nothing about the person is stored by this project. */
 export const DRIVE = 'https://www.googleapis.com/auth/drive.file';
 export const CALENDAR = 'https://www.googleapis.com/auth/calendar.app.created';
+/** Look only, asked for when someone connects their calendars and never at sign-in. */
+export const LOOK = ['https://www.googleapis.com/auth/calendar.calendarlist.readonly', 'https://www.googleapis.com/auth/calendar.events.readonly'];
 export const CLIENT = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
 
 interface Answer { access_token?: string; expires_in?: number | string; error?: string }
@@ -26,7 +28,7 @@ export function askGoogle(scopes: string[], { choose, hint }: { choose?: boolean
       client_id: CLIENT, scope: scopes.join(' '), hint,
       callback: (a: Answer) => {
         if (!a.access_token) return no(new Error(a.error ?? 'Google gave no access'));
-        if (!g.hasGrantedAllScopes(a, ...scopes.filter((s) => s.startsWith('https')))) return no(new Error('Tick the box in Google’s window so the app can save its own files.'));
+        if (!g.hasGrantedAllScopes(a, ...scopes.filter((s) => s.startsWith('https')))) return no(new Error(scopes.includes(DRIVE) ? 'Tick the box in Google’s window so the app can save its own files.' : 'Tick every box in Google’s window to connect your calendar.'));
         ok({ token: a.access_token, until: Date.now() + (Number(a.expires_in ?? 3600) - 120) * 1000 });
       },
       error_callback: (e: { type?: string }) => no(new Error(e.type === 'popup_failed_to_open' ? 'Your browser blocked Google’s window. Allow pop-ups for this site.' : 'Google’s window was closed.')),

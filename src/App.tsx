@@ -5,6 +5,7 @@ import { useAlerts, type Alerts } from './alerts';
 import { useUpdate } from './update';
 import { useCalendar, type Calendar } from './calendar';
 import { isSample } from './sample';
+import { sampleBusy } from './sampleBusy';
 import { Icon } from './Icon';
 import { NowScreen } from './screens/Now';
 import { PriorityScreen } from './screens/Priority';
@@ -53,7 +54,7 @@ function useActions(items: Item[], store: Store, go: (t: Tab) => void) {
   const [form, setForm] = useState<Form>(null);
   const [asking, setAsking] = useState<{ t: Task; start?: boolean } | null>(null);
   const [remind, setRemind] = useState<{ item?: Repeat; title?: string; preset?: { title: string; every: Every; before: number } } | null>(null);
-  const [plan, setPlan] = useState<{ was?: FixedEvent; title?: string; day?: number } | null>(null);
+  const [plan, setPlan] = useState<{ was?: FixedEvent; title?: string; day?: number; at?: number; end?: number } | null>(null);
   const [book, setBook] = useState<{ see?: string; edit?: Slots; title?: string } | null>(null);
   const [nexting, setNexting] = useState<Repeat | null>(null);
   const [moment, setMoment] = useState<Task | null>(null);
@@ -198,7 +199,7 @@ function useActions(items: Item[], store: Store, go: (t: Tab) => void) {
   };
 }
 
-export function App({ store, name, onLeave, demo, askCalendar, drive, onSignIn, own, notice, email }: { email?: string; drive?: DriveStore; store: Store; name?: string; onLeave?: (force?: boolean) => Promise<void> | void; onSignIn?: () => void; notice?: string; own?: DriveFileStore; demo?: boolean; askCalendar?: () => Promise<Access> }) {
+export function App({ store, name, onLeave, demo, askCalendar, askLook, drive, onSignIn, own, notice, email }: { email?: string; drive?: DriveStore; store: Store; name?: string; onLeave?: (force?: boolean) => Promise<void> | void; onSignIn?: () => void; notice?: string; own?: DriveFileStore; demo?: boolean; askCalendar?: () => Promise<Access>; askLook?: (email?: string) => Promise<Access> }) {
   const [items, setItems] = useState<Item[] | null>(null);
   const [error, setError] = useState('');
   const [tab, setTab] = useState<Tab>(readTab);
@@ -225,6 +226,7 @@ export function App({ store, name, onLeave, demo, askCalendar, drive, onSignIn, 
   const a = useActions(items ?? [], store, go);
   const cal = useCalendar(items ?? NONE, store, askCalendar);
   const al = useAlerts(items ?? NONE, now, demo);
+  const google = useMemo(() => ({ ask: askLook, who: email ?? '', sample: demo ? sampleBusy(Date.now()) : undefined }), [email, demo]);
   const up = useUpdate(al.announce, demo || import.meta.env.DEV);
   const [later, setLater] = useState(false);
   const live = Boolean(v.running);
@@ -266,7 +268,7 @@ export function App({ store, name, onLeave, demo, askCalendar, drive, onSignIn, 
         {tab === 'now' && <NowScreen {...p} />}
         {tab === 'priority' && <PriorityScreen {...p} />}
         {tab === 'remind' && <RemindersScreen {...p} />}
-        {tab === 'calendar' && <CalendarScreen {...p} />}
+        {tab === 'calendar' && <CalendarScreen {...p} google={google} />}
         {tab === 'tags' && <TagsScreen {...p} />}
         {tab === 'chart' && <ChartScreen {...p} />}
         {tab === 'news' && <NewsScreen now={now} demo={demo} openBell={p.openBell} />}

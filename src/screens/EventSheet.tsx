@@ -12,14 +12,14 @@ import { TimeField } from '../TimeField';
 export const pickDate = (e: MouseEvent<HTMLInputElement>) => { try { e.currentTarget.showPicker(); } catch { /* typing still works */ } };
 const WARN: [number, string][] = [[-1, 'No warning'], [5, '5 minutes before'], [10, '10 minutes before'], [30, '30 minutes before'], [60, '1 hour before'], [1440, '1 day before']];
 
-export function EventSheet({ was, title: given, day: on, a, cal, now }: { was?: FixedEvent; title?: string; day?: number; a: Actions; cal: Calendar; now: number }) {
+export function EventSheet({ was, title: given, day: on, at: begin, end: finish, a, cal, now }: { was?: FixedEvent; title?: string; day?: number; at?: number; end?: number; a: Actions; cal: Calendar; now: number }) {
   const hour = new Date(now + 3_600_000).setMinutes(0, 0, 0);
-  const start = was?.at ?? (on && startOfDay(on) !== startOfDay(now) ? new Date(on).setHours(9, 0, 0, 0) : hour);
+  const start = was?.at ?? begin ?? (on && startOfDay(on) !== startOfDay(now) ? new Date(on).setHours(9, 0, 0, 0) : hour);
   const [title, setTitle] = useState(was?.title ?? given ?? '');
   const [allDay, setAllDay] = useState(Boolean(was?.allDay));
   const [day, setDay] = useState(toField(start).slice(0, 10));
   const [from, setFrom] = useState(was?.allDay ? '09:00' : toField(start).slice(11));
-  const [to, setTo] = useState(was?.allDay ? '10:00' : toField(was ? endOf(was) : start + 3_600_000).slice(11));
+  const [to, setTo] = useState(was?.allDay ? '10:00' : toField(was ? endOf(was) : finish ?? start + 3_600_000).slice(11));
   const [place, setPlace] = useState(was?.place ?? '');
   const [note, setNote] = useState(was?.note ?? '');
   const [warn, setWarn] = useState(was?.warn ?? 10);
