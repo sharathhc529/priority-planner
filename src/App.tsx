@@ -148,7 +148,6 @@ function useActions(items: Item[], store: Store, go: (t: Tab) => void) {
     },
     /** For one that happens once and was finished too soon. */
     reopenRepeat(r: Repeat) { change('Brought back', r, { ...r, doneAt: null, log: r.log.slice(0, -1) }); },
-    skipRepeat(r: Repeat) { const next = after(r, r.next); if (next) change(`Skipped. Next ${longDate(next)}`, r, { ...r, next }); },
     tag(t: Task, tags: string[], text: string) { change(text, t, { ...t, tags }); },
     renameTag(from: string, to: string) {
       const mine = items.filter(isTask).filter((t) => has(t, from));

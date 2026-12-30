@@ -112,9 +112,8 @@ function Form({ title: words, task, dest, tags: given, all, a, full, cal, now }:
 
         <div className="savebar">
           {leaving && <p className="warn" role="alert">You changed this task. Save it?</p>}
-          <div className="row">{leaving && <button type="button" className="btn grow" onClick={close}>Discard</button>}<button className="btn dark grow" disabled={!title.trim()}>{task ? 'Save changes' : 'Save it'}</button></div>
+          <div className="row">{leaving && <button type="button" className="btn grow" onClick={close}>Discard</button>}{task && !leaving && <button type="button" className="btn danger" onClick={() => { close(); a.remove(task); }}>Delete</button>}<button className="btn dark grow" disabled={!title.trim()}>{task ? 'Save changes' : 'Save it'}</button></div>
         </div>
-        {task && <button type="button" className="btn quiet full" onClick={() => { close(); a.remove(task); }}>Delete task</button>}
       </form>
     </Sheet>
   );
