@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { Item, Quad, Repeat, Store, Task } from './types';
+import type { FixedEvent, Item, Quad, Repeat, Slots, Store, Task } from './types';
 import { between, BLOCK, blockLeft, isRunning, isTask, MAX_PRIORITY, pauseRun, stopRun, views } from './logic';
 import { useAlerts, type Alerts } from './alerts';
 import { useUpdate } from './update';
@@ -17,6 +17,10 @@ import { pickSpark } from './spark';
 import { SparkMoment } from './Spark';
 import { RemindersScreen } from './screens/Reminders';
 import { NextSheet, RemindSheet } from './screens/RemindSheet';
+import { CalendarScreen } from './screens/Calendar';
+import { EventSheet } from './screens/EventSheet';
+import { SlotForm, SlotSheet } from './screens/SlotSheet';
+import type { Make } from './KindTabs';
 import { MoreSheet } from './screens/MoreSheet';
 import { after, daysTo, longDate, type Every } from './repeat';
 import { DoneScreen } from './screens/Done';
@@ -31,12 +35,12 @@ import { AlertSheet } from './screens/AlertSheet';
 import type { DriveStore } from './screens/DriveCard';
 import { DataSheet } from './screens/DataSheet';
 
-const TABS = [['now', 'Now'], ['priority', 'Priority'], ['stored', 'Stored'], ['remind', 'Reminders'], ['tags', 'Tags'], ['done', 'Done'], ['chart', 'Chart'], ['news', 'News']] as const;
+const TABS = [['now', 'Now'], ['priority', 'Priority'], ['stored', 'Stored'], ['remind', 'Reminders'], ['calendar', 'Calendar'], ['tags', 'Tags'], ['done', 'Done'], ['chart', 'Chart'], ['news', 'News']] as const;
 /** On a phone, the rest sit under More. */
 const BAR = 4;
 export type Tab = (typeof TABS)[number][0];
 export type Actions = ReturnType<typeof useActions>;
-type Form = { task?: Task; dest?: 'priority' | 'stored'; tags?: string[] } | null;
+type Form = { title?: string; task?: Task; dest?: 'priority' | 'stored'; tags?: string[] } | null;
 
 const NONE: Item[] = [];
 const QUIET = 'now.noSparks';
@@ -48,7 +52,9 @@ const readTab = (): Tab => TABS.find(([t]) => `#${t}` === location.hash)?.[0] ??
 function useActions(items: Item[], store: Store, go: (t: Tab) => void) {
   const [form, setForm] = useState<Form>(null);
   const [asking, setAsking] = useState<{ t: Task; start?: boolean } | null>(null);
-  const [remind, setRemind] = useState<{ item?: Repeat; preset?: { title: string; every: Every; before: number } } | null>(null);
+  const [remind, setRemind] = useState<{ item?: Repeat; title?: string; preset?: { title: string; every: Every; before: number } } | null>(null);
+  const [plan, setPlan] = useState<{ was?: FixedEvent; title?: string; day?: number } | null>(null);
+  const [book, setBook] = useState<{ see?: string; edit?: Slots; title?: string } | null>(null);
   const [nexting, setNexting] = useState<Repeat | null>(null);
   const [moment, setMoment] = useState<Task | null>(null);
   const endMoment = useCallback(() => setMoment(null), []);
@@ -62,7 +68,7 @@ function useActions(items: Item[], store: Store, go: (t: Tab) => void) {
   /** What the calendar was last sent is always taken from now, so an undo or an old copy still reaches it. */
   const put = (...changed: Item[]) => store.put(changed.map((i) => {
     const cur = items.find((x) => x.id === i.id);
-    const sent = !cur ? {} : cur.type === 'repeat' ? { sent: cur.sent ?? null, calId: cur.calId ?? null } : { calSync: cur.calSync ?? null, calId: cur.calId ?? null };
+    const sent = !cur ? {} : cur.type === 'repeat' ? { sent: cur.sent ?? null, calId: cur.calId ?? null } : cur.type === 'event' ? { sent: cur.sent ?? null, calSync: cur.calSync ?? null, calId: cur.calId ?? null } : { calSync: cur.calSync ?? null, calId: cur.calId ?? null };
     return { ...i, ...sent, updatedAt: Date.now() } as Item;
   }));
   const top = items.filter(isTask).filter((t) => t.status === 'priority' && !t.deletedAt);
@@ -82,7 +88,7 @@ function useActions(items: Item[], store: Store, go: (t: Tab) => void) {
   };
 
   return {
-    moment, endMoment, remind, setRemind, nexting, setNexting, form, setForm, asking, setAsking, toast, setToast, put,
+    moment, endMoment, remind, setRemind, plan, setPlan, book, setBook, nexting, setNexting, form, setForm, asking, setAsking, toast, setToast, put,
     /** Every route into Priority comes through here, so the limit of three always holds. */
     save(t: Task) {
       const was = items.find((i) => i.id === t.id);
@@ -121,6 +127,11 @@ function useActions(items: Item[], store: Store, go: (t: Tab) => void) {
       setToast({ text: 'Added to Stored' });
     },
     show: go,
+    /** Swaps one kind of new item for another, keeping what was typed. */
+    make(kind: Make, title: string) {
+      setForm(kind === 'task' ? { title, dest: top.length < MAX_PRIORITY ? 'priority' : 'stored' } : null);
+      setPlan(kind === 'event' ? { title } : null); setRemind(kind === 'remind' ? { title } : null); setBook(kind === 'slots' ? { title } : null);
+    },
     saveRepeat(r: Repeat, was?: Repeat) {
       put(r);
       setToast(was ? { text: 'Saved', undo: [was] } : { text: `First reminder ${daysTo(r.next, Date.now()) <= r.before ? 'is now showing' : longDate(r.next - r.before * 86_400_000)}` });
@@ -226,6 +237,7 @@ export function App({ store, name, onLeave, demo, askCalendar, drive, onSignIn, 
 
   if (!items) return <main className="gate"><h1>Priority Planner</h1><p>{error || 'Opening your tasks…'}</p></main>;
   const p = { v, now, a, go, cal, al, openBell: () => setBell(true), tags: allTags(items), tag, openTag };
+  const seen = v.slots.find((s) => s.id === a.book?.see);
   const samples = items.filter((i) => isSample(i) && !i.deletedAt);
   const clearSample = () => a.put(...samples.map((i) => ({ ...(isTask(i) ? { ...i, run: null } : i), deletedAt: Date.now() })));
 
@@ -253,6 +265,7 @@ export function App({ store, name, onLeave, demo, askCalendar, drive, onSignIn, 
         {tab === 'now' && <NowScreen {...p} />}
         {tab === 'priority' && <PriorityScreen {...p} />}
         {tab === 'remind' && <RemindersScreen {...p} />}
+        {tab === 'calendar' && <CalendarScreen {...p} />}
         {tab === 'tags' && <TagsScreen {...p} />}
         {tab === 'chart' && <ChartScreen {...p} />}
         {tab === 'news' && <NewsScreen now={now} demo={demo} openBell={p.openBell} />}
@@ -260,6 +273,9 @@ export function App({ store, name, onLeave, demo, askCalendar, drive, onSignIn, 
         {tab === 'stored' && <StoredScreen {...p} />}
       </main>
       {a.form && <TaskForm key={a.form.task?.id ?? 'new'} {...a.form} all={p.tags} a={a} cal={cal} now={now} full={v.priority.length >= MAX_PRIORITY} />}
+      {a.book && !a.book.see && <SlotForm key={a.book.edit?.id ?? 'new'} was={a.book.edit} title={a.book.title} a={a} cal={cal} now={now} items={items} />}
+      {seen && <SlotSheet s={seen} a={a} cal={cal} now={now} items={items} />}
+      {a.plan && <EventSheet key={a.plan.was?.id ?? 'new'} {...a.plan} a={a} cal={cal} now={now} />}
       {a.remind && <RemindSheet key={a.remind.item?.id ?? 'new'} {...a.remind} a={a} cal={cal} al={al} now={now} />}
       {a.nexting && <NextSheet r={a.nexting} a={a} now={now} />}
       {more && <MoreSheet tabs={TABS.slice(BAR)} tab={tab} go={go} close={() => setMore(false)} />}

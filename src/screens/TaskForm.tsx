@@ -3,6 +3,7 @@ import type { Actions } from '../App';
 import type { Kind, Task } from '../types';
 import { clock, dur, newTask, startOfDay, toField } from '../logic';
 import { TaskActions } from '../TaskRow';
+import { KindTabs } from '../KindTabs';
 import { TagPicker } from '../TagPicker';
 import { tagsOf } from '../tags';
 import { keepChoice, lastChoice, type Calendar } from '../calendar';
@@ -16,7 +17,7 @@ const readDraft = () => { try { return localStorage.getItem(DRAFT) ?? ''; } catc
 const keepDraft = (t: string) => { try { t ? localStorage.setItem(DRAFT, t) : localStorage.removeItem(DRAFT); } catch { /* only a convenience */ } };
 
 /** A finished task isn't edited, only brought back or deleted. Everything else is a form. */
-export function TaskForm(p: { cal: Calendar; now: number; task?: Task; dest?: 'priority' | 'stored'; tags?: string[]; all: string[]; a: Actions; full: boolean }) {
+export function TaskForm(p: { title?: string; cal: Calendar; now: number; task?: Task; dest?: 'priority' | 'stored'; tags?: string[]; all: string[]; a: Actions; full: boolean }) {
   return p.task?.status === 'done' ? <Finished task={p.task} a={p.a} all={p.all} /> : <Form {...p} />;
 }
 
@@ -35,8 +36,8 @@ function Finished({ task, a, all }: { task: Task; a: Actions; all: string[] }) {
   );
 }
 
-function Form({ task, dest, tags: given, all, a, full, cal, now }: { tags?: string[]; all: string[]; cal: Calendar; now: number; task?: Task; dest?: 'priority' | 'stored'; a: Actions; full: boolean }) {
-  const [title, setTitle] = useState(task?.title ?? readDraft());
+function Form({ title: words, task, dest, tags: given, all, a, full, cal, now }: { title?: string; tags?: string[]; all: string[]; cal: Calendar; now: number; task?: Task; dest?: 'priority' | 'stored'; a: Actions; full: boolean }) {
+  const [title, setTitle] = useState(task?.title ?? (words || readDraft()));
   const [minutes, setMinutes] = useState(task?.minutes ?? 15);
   const [where, setWhere] = useState<'priority' | 'stored'>(task ? (task.status === 'priority' ? 'priority' : 'stored') : dest ?? 'stored');
   const [kind, setKind] = useState<Kind>(task?.kind ?? 'reminder');
@@ -78,7 +79,8 @@ function Form({ task, dest, tags: given, all, a, full, cal, now }: { tags?: stri
   return (
     <Sheet label={task ? 'Edit task' : 'New task'} close={leave}>
       <form className="form" onSubmit={(e) => { e.preventDefault(); submit(); }}>
-        <div className="top"><button type="button" className="mini" aria-label="Close" onClick={leave}><Icon name="close" /></button><b>{task ? (task.status === 'priority' ? 'In Priority' : 'In Stored') : 'New task'}</b></div>
+        <div className="top"><button type="button" className="mini" aria-label="Close" onClick={leave}><Icon name="close" /></button><b>{task ? (task.status === 'priority' ? 'In Priority' : 'In Stored') : 'Add'}</b></div>
+        {!task && <KindTabs on="task" title={title} a={a} />}
         {task && <TaskActions t={task} a={a} after={close} get={withEdits} />}
         <label className="lab" htmlFor="task-title">{task ? 'Task' : 'What is the first concrete action?'}</label>
         <textarea id="task-title" maxLength={500} rows={2} autoFocus={!task} placeholder="Open the doc and type the two job dates" value={title} onChange={(e) => setTitle(e.target.value)}

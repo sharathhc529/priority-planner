@@ -1,9 +1,6 @@
 import { useState } from 'react';
-import { keepChoice, lastChoice, type Calendar } from '../calendar';
-import { nice, TimeField } from '../TimeField';
 import type { ScreenProps } from '../App';
-import type { FixedEvent } from '../types';
-import { blockLeft, clock, dayText, dur, heading, lastDays, minutesLeft, MAX_PRIORITY, newEvent, pickUp, startOfDay, toField } from '../logic';
+import { blockLeft, clock, dayText, dur, heading, lastDays, minutesLeft, MAX_PRIORITY, pickUp, startOfDay } from '../logic';
 import { daysTo } from '../repeat';
 import { has, tagsOf } from '../tags';
 import { Bars, Days } from '../Charts';
@@ -14,9 +11,8 @@ import { TaskRow } from '../TaskRow';
 import { Running } from './InProgress';
 
 /** The dashboard: what to do now, what to pick up after, and how everything stands. */
-export function NowScreen({ v, now, a, go, cal, openBell, tags, openTag }: ScreenProps) {
+export function NowScreen({ v, now, a, go, openBell, tags, openTag }: ScreenProps) {
   const [skip, setSkip] = useState(0);
-  const [plan, setPlan] = useState<FixedEvent | 'new' | null>(null);
   const picks = pickUp(v, now);
   const first = v.running || !picks.length ? null : picks[skip % picks.length];
   const rest = picks.filter((p) => p !== first).slice(0, 5);
@@ -27,10 +23,6 @@ export function NowScreen({ v, now, a, go, cal, openBell, tags, openTag }: Scree
   const week = lastDays(v.done.map((t) => t.doneAt ?? t.updatedAt), 7, now), weekDone = week.reduce((n, d) => n + d.n, 0);
   const byTag = [...tags.map((tag) => ({ key: tag, name: <><Dot tag={tag} />{tag}</>, n: open.filter((t) => has(t, tag)).length, open: () => openTag(tag) })).filter((r) => r.n).sort((x, y) => y.n - x.n).slice(0, 6),
     { key: '', name: 'No tag', n: open.filter((t) => !tagsOf(t).length).length, open: () => openTag(null) }].filter((r) => r.n);
-  const save = (title: string, at: number, on: boolean) => {
-    a.put(plan && plan !== 'new' ? { ...plan, title, at, cal: cal.available ? on : plan.cal } : { ...newEvent(title, at), cal: on });
-    setPlan(null);
-  };
 
   return <>
     <Header title="Now" sub={heading(now)} settings={openBell} add={() => a.setForm({ dest: v.priority.length < MAX_PRIORITY ? 'priority' : 'stored' })} />
@@ -73,16 +65,16 @@ export function NowScreen({ v, now, a, go, cal, openBell, tags, openTag }: Scree
           <div className="list">
             {v.ahead.map((e) => {
               const past = e.at <= now, day = startOfDay(e.at) === startOfDay(now);
-              const show = () => { const task = open.find((t) => t.id === e.id); const again = v.repeats.find((r) => r.id === e.id); if (task) a.setForm({ task }); else if (again) a.setRemind({ item: again }); else setPlan(v.meetings.find((x) => x.id === e.id) ?? null); };
+              const show = () => { const task = open.find((t) => t.id === e.id); const again = v.repeats.find((r) => r.id === e.id); if (task) a.setForm({ task }); else if (again) a.setRemind({ item: again }); else { const was = v.meetings.find((x) => x.id === e.id); if (was) a.setPlan({ was }); } };
               return (
                 <div className="card line" key={e.id}>
-                  <button className="title grow when" onClick={show}><time className={e.due ? 'warn' : ''}>{past && !day ? 'Overdue' : !day && e.due ? `${daysTo(e.at, now)} day${daysTo(e.at, now) > 1 ? 's' : ''}` : clock(e.at)}</time><span>{e.title}{e.due && <small className="warn">{v.calling.some((r) => r.id === e.id) ? 'Reminder' : past ? 'Deadline passed' : 'Deadline'}</small>}{!day && !past && <small>{dayText(e.at, now)}</small>}</span></button>
+                  <button className="title grow when" onClick={show}><time className={e.due ? 'warn' : ''}>{past && !day ? 'Overdue' : !day && e.due ? `${daysTo(e.at, now)} day${daysTo(e.at, now) > 1 ? 's' : ''}` : e.allDay ? 'All day' : clock(e.at)}</time><span>{e.title}{e.due && <small className="warn">{v.calling.some((r) => r.id === e.id) ? 'Reminder' : past ? 'Deadline passed' : 'Deadline'}</small>}{!day && !past && <small>{dayText(e.at, now)}</small>}</span></button>
+                  {day && past && !e.due && !e.allDay && <small>Now</small>}
                   {day && !past && <small>{dur(Math.max(1, Math.round((e.at - now) / 60_000)))}</small>}
                 </div>
               );
             })}
-            {plan ? <EventForm key={plan === 'new' ? 'new' : plan.id} was={plan === 'new' ? undefined : plan} now={now} cal={cal} save={save} close={() => setPlan(null)} remove={() => { if (plan !== 'new') a.remove(plan); setPlan(null); }} />
-              : <button className="link left" onClick={() => setPlan('new')}>Add a meeting or fixed time</button>}
+            <button className="link left" onClick={() => a.setPlan({})}>Add an event or fixed time</button>
           </div>
         </section>
         {byTag.length > 0 && <section className="card panel"><h3>Open tasks by tag <button className="link" onClick={() => openTag(null)}>Tags</button></h3><Bars rows={byTag} /></section>}
@@ -90,32 +82,4 @@ export function NowScreen({ v, now, a, go, cal, openBell, tags, openTag }: Scree
       </div>
     </div>
   </>;
-}
-
-function EventForm({ was, now, cal, save, close, remove }: { was?: FixedEvent; now: number; cal: Calendar; save: (title: string, at: number, onCalendar: boolean) => void; close: () => void; remove: () => void }) {
-  const [on, setOn] = useState(was ? Boolean(was.cal) : lastChoice());
-  const [title, setTitle] = useState(was?.title ?? '');
-  const [day, setDay] = useState(toField(was?.at ?? now).slice(0, 10));
-  const [time, setTime] = useState(was ? toField(was.at).slice(11) : '');
-  const at = time && day ? new Date(`${day}T${time}`).getTime() : 0;
-  const past = at > 0 && at <= now;
-  return (
-    <form className="event card" onSubmit={(e) => {
-      e.preventDefault();
-      if (!title.trim() || at <= now) return;
-      const put = cal.available && on;
-      if (cal.available) keepChoice(on);
-      if (put && !cal.ready()) void cal.connect();
-      save(title.trim(), at, put);
-    }}>
-      <input className="span" aria-label="What is it" placeholder="Team standup" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} autoFocus={!was} />
-      <input type="date" aria-label="Day" value={day} min={toField(now).slice(0, 10)} onChange={(e) => setDay(e.target.value)} onClick={(e) => { try { e.currentTarget.showPicker(); } catch { /* typing still works */ } }} />
-      <TimeField label="Time" value={time} onChange={setTime} />
-      {cal.available && <label className="tick span"><input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} />Add to Google Calendar</label>}
-      {past && <small className="warn span">{nice(time)} has already passed. Pick a later time, or another day.</small>}
-      <button type="button" className="btn" onClick={close}>Cancel</button>
-      <button className="btn dark" disabled={!title.trim() || at <= now}>{was ? 'Save' : 'Add'}</button>
-      {was && <button type="button" className="btn quiet span" onClick={remove}>Delete this</button>}
-    </form>
-  );
 }

@@ -11,7 +11,13 @@ export interface Alert { key: string; at: number; title: string; body: string; /
 export function alertsFor(items: Item[], now = Date.now()): Alert[] {
   const out: Alert[] = [];
   for (const i of items) {
-    if (i.deletedAt) continue;
+    if (i.deletedAt || i.type === 'slots') continue;
+    if (isEvent(i) && i.allDay) {
+      const eight = new Date(i.at).setHours(8, 0, 0, 0), eve = new Date(eight).setDate(new Date(eight).getDate() - 1);
+      if ((i.warn ?? 0) >= 1440 && eve > i.updatedAt) out.push({ key: `early:${i.id}:${i.at}`, at: eve, until: i.at, title: 'Tomorrow', body: i.title });
+      if (eight > i.updatedAt) out.push({ key: `now:${i.id}:${i.at}`, at: eight, until: i.end ?? eight + 57_600_000, title: 'Today', body: i.title });
+      continue;
+    }
     if (isRepeat(i)) {
       if (i.doneAt) continue;
       const early = warnAt(i), before = new Date(i.next); before.setDate(before.getDate() - 1);
@@ -30,10 +36,10 @@ export function alertsFor(items: Item[], now = Date.now()): Alert[] {
     }
     const at = meeting ? i.at : i.due;
     if (!at) continue;
-    const lead = meeting ? 10 : 30, early = at - lead * MIN;
+    const lead = meeting ? i.warn ?? 10 : 30, early = at - lead * MIN;
     // Skipped when it was set with less time than that to go.
-    if (early > i.updatedAt) out.push({ key: `early:${i.id}:${at}`, at: early, title: `${meeting ? 'Starts' : 'Due'} in ${lead} min`, body: `${i.title}, ${clock(at)}` });
-    out.push({ key: `now:${i.id}:${at}`, at, title: meeting ? 'Starting now' : 'Due now', body: i.title });
+    if (lead > 0 && early > i.updatedAt) out.push({ key: `early:${i.id}:${at}`, at: early, title: `${meeting ? 'Starts' : 'Due'} in ${lead >= 1440 ? '1 day' : lead === 60 ? '1 hour' : `${lead} min`}`, body: `${i.title}, ${clock(at)}${meeting && i.place ? `, ${i.place}` : ''}` });
+    if (lead >= 0) out.push({ key: `now:${i.id}:${at}`, at, title: meeting ? 'Starting now' : 'Due now', body: i.title });
   }
   return out;
 }

@@ -1,5 +1,5 @@
 import type { Item } from './types';
-import { newEvent, newRepeat, newTask, startOfDay } from './logic';
+import { newEvent, newRepeat, newSlots, newTask, startOfDay } from './logic';
 
 /** Example tasks for the preview build, timed around the moment it is opened. */
 export const isSample = (i: Item) => i.id.startsWith('sample-');
@@ -17,7 +17,8 @@ export function sample(): Item[] {
     { ...old('Seal the bedroom window gaps', 'someday', 35), tags: ['Home'] },
     ...([['Send the invoice', 0, 'Office'], ['Water the plants', 1, 'Home'], ['Practise the new raga', 1, 'Hobby'], ['Reply to the school', 3, 'Home'], ['Fix the login bug', 4, 'Office']] as const).map(([title, ago, tag]) => newTask({ title, tags: [tag], status: 'done', createdAt: now - 9 * day, updatedAt: now - ago * day - 5 * m, doneAt: now - ago * day - 5 * m, blocks: [{ at: now - ago * day - 5 * m, min: 15 }] })),
     newEvent('Team standup', now + 56 * m),
-    newEvent('Badminton', now + 440 * m),
+    { ...newEvent('Badminton', now + 440 * m), end: now + 530 * m, place: 'Club court' },
+    newSlots({ title: 'Guitar class', minutes: 30, gap: 0, windows: [1, 8].map((d) => { const t = new Date(startOfDay(now)); t.setDate(t.getDate() + d); const from = t.setHours(10), to = t.setHours(13); return { from, to }; }) }),
     ...([['LIC premium', 9, 'year', 15, '₹12,400'], ['Emission test', -2, 'half', 15, null], ['RD instalment', 6, 'month', 3, '₹5,000'], ['Vehicle insurance', 74, 'year', 28, null], ['FD maturity', 131, 'once', 7, '₹1,00,000']] as const)
       .map(([title, days, every, before, amount]) => { const d = new Date(startOfDay(now)); d.setDate(d.getDate() + days); d.setHours(9); const ago = title === 'RD instalment' ? [24, 55, 87] : title === 'LIC premium' ? [358] : []; return newRepeat({ title, next: d.getTime(), every, before, amount, log: ago.map((n, i) => ({ at: now - n * day, due: d.getTime() - (title === 'LIC premium' ? 365 : 31 * (i + 1) - 1) * day, amount })).reverse() }); }),
   ];

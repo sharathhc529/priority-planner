@@ -42,7 +42,31 @@ export interface Task extends Base {
 }
 
 /** Something at a fixed time, such as a meeting. */
-export interface FixedEvent extends Base { type: 'event'; at: number }
+export interface FixedEvent extends Base {
+  type: 'event';
+  at: number;
+  /** Without one, it lasts half an hour. */
+  end?: number;
+  allDay?: boolean;
+  place?: string | null;
+  note?: string | null;
+  /** Minutes before to warn. -1 means no warning, and none given means 10. */
+  warn?: number;
+  /** The appointment times it was booked from. */
+  from?: string;
+  /** Everything Google Calendar was last sent. calSync keeps the short form that older versions compare. */
+  sent?: string | null;
+}
+
+/** Times other people can book. Each booking becomes an event of its own. */
+export interface Slots extends Base {
+  type: 'slots';
+  windows: { from: number; to: number }[];
+  minutes: number;
+  /** Break between them. */
+  gap: number;
+  place?: string | null;
+}
 
 /** Something that comes round again, such as a premium or a renewal. */
 export interface Repeat extends Base {
@@ -65,7 +89,7 @@ export interface Repeat extends Base {
   sent?: string | null;
 }
 
-export type Item = Task | FixedEvent | Repeat;
+export type Item = Task | FixedEvent | Repeat | Slots;
 
 /** What a store must do. The screens know nothing else about storage. */
 export interface Store {
