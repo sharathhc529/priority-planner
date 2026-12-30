@@ -4,6 +4,7 @@ import type { Task } from '../types';
 import { Header } from '../Header';
 import { clock, dur, lastDays, startOfDay } from '../logic';
 import { Bars, Days } from '../Charts';
+import { GoneRow } from '../GoneLog';
 import { Dot, TagLine } from '../TagPicker';
 import { has, tagsOf } from '../tags';
 
@@ -20,6 +21,7 @@ const when = (t: Task) => clock(t.doneAt ?? t.updatedAt) + (t.blocks.length ? `,
 export function DoneScreen({ v, now, a, openBell, tags, openTag }: ScreenProps) {
   const [span, setSpan] = useState<7 | 30>(7);
   const [whole, setWhole] = useState(false);
+  const [allGone, setAllGone] = useState(false);
   const [picking, setPicking] = useState(false);
   const [ids, setIds] = useState<Set<string>>(new Set());
   // Counts only tasks still in the list, as another device may have changed it.
@@ -33,6 +35,8 @@ export function DoneScreen({ v, now, a, openBell, tags, openTag }: ScreenProps) 
   const byTag = [...tags.map((tag) => ({ key: tag, name: <><Dot tag={tag} />{tag}</>, n: recent.filter((t) => has(t, tag)).length, open: () => openTag(tag) })).filter((r) => r.n).sort((x, y) => y.n - x.n),
     { key: '', name: 'No tag', n: recent.filter((t) => !tagsOf(t).length).length }].filter((r) => r.n);
   const shown = whole || picking ? v.done : v.done.slice(0, 5);
+  // Deleted reminders are in their own log.
+  const gone = v.gone.filter((i) => i.type !== 'repeat');
   const days: [string, Task[]][] = [];
   for (const t of shown) {
     const name = dayName(t.doneAt ?? t.updatedAt, now);
@@ -72,5 +76,10 @@ export function DoneScreen({ v, now, a, openBell, tags, openTag }: ScreenProps) 
     ))}
     {shown.length < v.done.length && <button className="dashed" onClick={() => setWhole(true)}>Show all {v.done.length}</button>}
     {!v.done.length && <p className="empty">Tap the circle beside a task when you finish it, and it moves here.</p>}
+    {!picking && gone.length > 0 && <section>
+      <h3>Deleted <small>{gone.length}</small></h3>
+      <div className="card log">{(allGone ? gone : gone.slice(0, 5)).map((i) => <GoneRow key={i.id} i={i} a={a} />)}</div>
+      {!allGone && gone.length > 5 && <button className="dashed" onClick={() => setAllGone(true)}>Show all {gone.length}</button>}
+    </section>}
   </>;
 }

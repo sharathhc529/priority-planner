@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import type { ScreenProps } from '../App';
 import type { Repeat } from '../types';
-import { clock, startOfDay } from '../logic';
+import { clock, isRepeat, startOfDay } from '../logic';
+import { GoneRow } from '../GoneLog';
 import { between, daysTo, inDays, longDate, needsYou, PRESETS, says, timing } from '../repeat';
 import { Header } from '../Header';
 import { Icon } from '../Icon';
@@ -57,6 +58,8 @@ export function RemindersScreen({ v, now, a, openBell, al }: ScreenProps) {
   };
   const soon = list.filter((r) => !needsYou(r, now) && daysTo(r.next, now) <= 30), rest = list.filter((r) => !needsYou(r, now) && daysTo(r.next, now) > 30), hot = list.filter((r) => needsYou(r, now));
   const inMonth = month === null ? [] : list.flatMap((r) => between(r, end).filter((t) => (t < startOfDay(now) ? d.getMonth() : new Date(t).getMonth()) === month).map((t) => ({ r, t }))).sort((x, y) => x.t - y.t);
+  // Done and deleted together, latest first.
+  const log: { at: number; r: Repeat; due?: number; amount?: string | null }[] = [...v.repeatLog, ...v.gone.filter(isRepeat).map((r) => ({ at: r.deletedAt!, r }))].sort((x, y) => y.at - x.at);
   const left = PRESETS.filter((p) => !list.some((r) => r.title.toLowerCase() === p.title.toLowerCase()));
   return <>
     <Header title="Reminders" sub="Renewals, premiums and bills." settings={openBell} add={() => a.setRemind({})} what="Add a reminder" />
@@ -76,10 +79,14 @@ export function RemindersScreen({ v, now, a, openBell, al }: ScreenProps) {
           <h3>Quick start</h3>
           <div className="chips">{left.map((p) => <button key={p.title} onClick={() => a.setRemind({ preset: p })}><Icon name="plus" />{p.title}</button>)}</div>
         </section>}
-        {v.repeatLog.length > 0 && month === null && <section>
-          <h3>Done log <small>{v.repeatLog.length}</small></h3>
-          <div className="card log">{(whole ? v.repeatLog : v.repeatLog.slice(0, 5)).map((l) => <button key={`${l.r.id}${l.at}`} onClick={() => a.setRemind({ item: l.r })}><Icon name="done" /><span><b>{l.r.title}{l.amount && <em>{l.amount}</em>}</b><small>Done {longDate(l.at)}, {clock(l.at)}</small><LogDue at={l.at} due={l.due} /></span></button>)}</div>
-          {!whole && v.repeatLog.length > 5 && <button className="dashed" onClick={() => setWhole(true)}>Show all {v.repeatLog.length}</button>}
+        {log.length > 0 && month === null && <section>
+          <h3>Log <small>{log.length}</small></h3>
+          <div className="card log">{(whole ? log : log.slice(0, 5)).map((l) => {
+            if (l.due === undefined) return <GoneRow key={l.r.id} i={l.r} a={a} />;
+            const text = <><Icon name="done" /><span><b>{l.r.title}{l.amount && <em>{l.amount}</em>}</b><small>Done {longDate(l.at)}, {clock(l.at)}</small><LogDue at={l.at} due={l.due} /></span></>, key = `${l.r.id}${l.at}`;
+            return l.r.deletedAt ? <div key={key}>{text}</div> : <button key={key} onClick={() => a.setRemind({ item: l.r })}>{text}</button>;
+          })}</div>
+          {!whole && log.length > 5 && <button className="dashed" onClick={() => setWhole(true)}>Show all {log.length}</button>}
         </section>}
       </div>
     </div>

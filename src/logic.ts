@@ -84,8 +84,10 @@ export function views(items: Item[], now: number) {
   return {
     priority,
     repeats,
-    /** Every time any reminder was done, newest first. */
-    repeatLog: live.filter(isRepeat).flatMap((r) => r.log.map((l) => ({ ...l, r }))).sort((a, b) => b.at - a.at),
+    /** Deleted items are kept, latest first, so they can be brought back. */
+    gone: items.filter((i) => i.deletedAt).sort((a, b) => b.deletedAt! - a.deletedAt!),
+    /** Every time any reminder was done, newest first. Deleting a reminder doesn't erase that. */
+    repeatLog: items.filter(isRepeat).flatMap((r) => r.log.map((l) => ({ ...l, r }))).sort((a, b) => b.at - a.at),
     calling,
     running: priority.find(isRunning) ?? null,
     paused: priority.filter((t) => !isRunning(t) && (t.run || t.blocks.length > 0)),
