@@ -76,6 +76,8 @@ export const daysTo = (t: number, now: number) => Math.round((startOfDay(t) - st
 export const warnAt = (r: Repeat) => { const d = new Date(r.next); d.setDate(d.getDate() - r.before); return d.getTime(); };
 export const needsYou = (r: Repeat, now: number) => !r.doneAt && startOfDay(warnAt(r)) <= now;
 export const inDays = (t: number, now: number) => { const n = daysTo(t, now); return n < 0 ? `${-n} day${n < -1 ? 's' : ''} overdue` : n === 0 ? (t < now ? 'Due today' : `Today, ${clock(t)}`) : n === 1 ? 'Tomorrow' : n < 60 ? `In ${n} days` : `In ${Math.round(n / 30.4)} months`; };
+/** How the day it was done compares with the day it was due. */
+export const timing = (at: number, due: number) => { const n = daysTo(at, due); return n === 0 ? 'On the day' : `${Math.abs(n)} day${Math.abs(n) > 1 ? 's' : ''} ${n > 0 ? 'late' : 'early'}`; };
 export const longDate = (t: number) => new Date(t).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 
 /** Common ones to start from. The timing is only a starting point, since each policy and vehicle differs. */

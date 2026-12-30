@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import type { ScreenProps } from '../App';
 import type { Repeat } from '../types';
-import { startOfDay } from '../logic';
-import { between, daysTo, inDays, longDate, needsYou, PRESETS, says } from '../repeat';
+import { clock, startOfDay } from '../logic';
+import { between, daysTo, inDays, longDate, needsYou, PRESETS, says, timing } from '../repeat';
 import { Header } from '../Header';
 import { Icon } from '../Icon';
 
@@ -37,8 +37,11 @@ function Wheel({ list, now, on, pick }: { list: Repeat[]; now: number; on: numbe
   );
 }
 
+export const LogDue = ({ at, due }: { at: number; due: number }) => <small>Was due {longDate(due)}. <span className={daysTo(at, due) > 0 ? 'warn' : ''}>{timing(at, due)}</span></small>;
+
 export function RemindersScreen({ v, now, a, openBell, al }: ScreenProps) {
   const [month, setMonth] = useState<number | null>(null);
+  const [whole, setWhole] = useState(false);
   const list = v.repeats, d = new Date(now), end = new Date(d.getFullYear() + 1, d.getMonth(), 1).getTime();
   const row = (r: Repeat, at = r.next) => {
     const n = daysTo(at, now), hot = at === r.next && needsYou(r, now), day = new Date(at);
@@ -47,7 +50,7 @@ export function RemindersScreen({ v, now, a, openBell, al }: ScreenProps) {
         <div className="leaf" aria-hidden="true"><small>{MON[day.getMonth()]}</small><b>{day.getDate()}</b></div>
         <button className="title grow" onClick={() => a.setRemind({ item: r })}>{r.title}{r.amount && <em>{r.amount}</em>}
           <small className={n <= 0 ? 'warn' : ''}>{inDays(at, now)}{day.getFullYear() !== d.getFullYear() && n > 60 ? `, ${day.getFullYear()}` : ''}</small>
-          <small>{says(r)}{r.before > 0 && `, reminds ${r.before} day${r.before > 1 ? 's' : ''} before`}</small></button>
+          <small>{says(r)}{r.before > 0 && `, reminds ${r.before} day${r.before > 1 ? 's' : ''} before`}</small>{at === r.next && r.log.length > 0 && <small>Last done {longDate(r.log[r.log.length - 1].at)}</small>}</button>
         {at === r.next && <button className={`btn small ${hot ? 'green' : ''}`} aria-label={`Done: ${r.title}`} onClick={() => a.finishRepeat(r)}>Done</button>}
       </div>
     );
@@ -73,7 +76,11 @@ export function RemindersScreen({ v, now, a, openBell, al }: ScreenProps) {
           <h3>Quick start</h3>
           <div className="chips">{left.map((p) => <button key={p.title} onClick={() => a.setRemind({ preset: p })}><Icon name="plus" />{p.title}</button>)}</div>
         </section>}
-        {v.repeatsDone.length > 0 && month === null && <section><h3>Finished <small>{v.repeatsDone.length}</small></h3><div className="list">{v.repeatsDone.slice(0, 5).map((r) => <div className="card line" key={r.id}><button className="title grow" onClick={() => a.setRemind({ item: r })}>{r.title}<small>Done {longDate(r.doneAt!)}</small></button></div>)}</div></section>}
+        {v.repeatLog.length > 0 && month === null && <section>
+          <h3>Done log <small>{v.repeatLog.length}</small></h3>
+          <div className="card log">{(whole ? v.repeatLog : v.repeatLog.slice(0, 5)).map((l) => <button key={`${l.r.id}${l.at}`} onClick={() => a.setRemind({ item: l.r })}><Icon name="done" /><span><b>{l.r.title}{l.amount && <em>{l.amount}</em>}</b><small>Done {longDate(l.at)}, {clock(l.at)}</small><LogDue at={l.at} due={l.due} /></span></button>)}</div>
+          {!whole && v.repeatLog.length > 5 && <button className="dashed" onClick={() => setWhole(true)}>Show all {v.repeatLog.length}</button>}
+        </section>}
       </div>
     </div>
   </>;

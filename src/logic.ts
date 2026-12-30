@@ -81,7 +81,8 @@ export function views(items: Item[], now: number) {
   return {
     priority,
     repeats,
-    repeatsDone: live.filter(isRepeat).filter((r) => r.doneAt).sort((a, b) => b.doneAt! - a.doneAt!),
+    /** Every time any reminder was done, newest first. */
+    repeatLog: live.filter(isRepeat).flatMap((r) => r.log.map((l) => ({ ...l, r }))).sort((a, b) => b.at - a.at),
     calling,
     running: priority.find(isRunning) ?? null,
     paused: priority.filter((t) => !isRunning(t) && (t.run || t.blocks.length > 0)),
@@ -165,7 +166,7 @@ export function parseBackup(text: string): Item[] {
     const base = { createdAt: 0, updatedAt: 0, deletedAt: null };
     if (i.type === 'event' && typeof i.at === 'number') return { ...base, ...i } as FixedEvent;
     if (i.type === 'repeat' && Number.isFinite(i.next) && Number.isFinite(i.first) && ['week', 'month', 'quarter', 'half', 'year', 'once'].includes(i.every) && ['date', 'nth', 'last'].includes(i.rule))
-      return { ...newRepeat({ title: i.title, next: i.next }), ...base, ...i, before: Math.max(0, Math.min(365, Number(i.before) || 0)), amount: typeof i.amount === 'string' ? i.amount : null, log: Array.isArray(i.log) ? i.log : [] } as Repeat;
+      return { ...newRepeat({ title: i.title, next: i.next }), ...base, ...i, before: Math.max(0, Math.min(365, Number(i.before) || 0)), amount: typeof i.amount === 'string' ? i.amount : null, log: Array.isArray(i.log) ? i.log.filter((l: { at?: unknown; due?: unknown } | null) => Number.isFinite(l?.at) && Number.isFinite(l?.due)) : [] } as Repeat;
     if (i.type !== 'task' || !['priority', 'stored', 'done'].includes(i.status) || typeof i.minutes !== 'number') throw new Error('Not a Now backup');
     return { ...newTask({ title: i.title }), ...base, ...i, blocks: Array.isArray(i.blocks) ? i.blocks : [], tags: Array.isArray(i.tags) ? i.tags.filter((x: unknown) => typeof x === 'string' && x).map((x: string) => x.slice(0, 24)) : [] } as Task;
   });

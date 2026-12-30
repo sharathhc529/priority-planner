@@ -59,7 +59,8 @@ export interface Repeat extends Base {
   amount?: string | null;
   /** Set only when one that happens once is finished. */
   doneAt: number | null;
-  log: { at: number; due: number }[];
+  /** Each time it was done: when, the date it was due, and the amount then. */
+  log: { at: number; due: number; amount?: string | null }[];
   /** What Google Calendar was last sent. Kept apart from calSync, which older versions would clear. */
   sent?: string | null;
 }

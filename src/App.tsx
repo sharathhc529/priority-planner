@@ -128,13 +128,15 @@ function useActions(items: Item[], store: Store, go: (t: Tab) => void) {
     /** Marks it done and sets the next date. A day other than the planned one raises a question first. */
     finishRepeat(r: Repeat) {
       const now = Date.now();
-      if (r.every === 'once') return change('Done', r, { ...r, doneAt: now, log: [...r.log, { at: now, due: r.next }] });
+      if (r.every === 'once') return change('Done', r, { ...r, doneAt: now, log: [...r.log, { at: now, due: r.next, amount: r.amount ?? null }] });
       if (r.every !== 'week' && daysTo(r.next, now) !== 0) return setNexting(r);
       this.nextRepeat(r, after(r, Math.max(r.next, now))!);
     },
     nextRepeat(r: Repeat, next: number, first = r.first) {
-      change(`Done. Next ${longDate(next)}`, r, { ...r, next, first, rule: first === r.first ? r.rule : 'date', log: [...r.log, { at: Date.now(), due: r.next }].slice(-50) });
+      change(`Done. Next ${longDate(next)}`, r, { ...r, next, first, rule: first === r.first ? r.rule : 'date', log: [...r.log, { at: Date.now(), due: r.next, amount: r.amount ?? null }].slice(-100) });
     },
+    /** For one that happens once and was finished too soon. */
+    reopenRepeat(r: Repeat) { change('Brought back', r, { ...r, doneAt: null, log: r.log.slice(0, -1) }); },
     skipRepeat(r: Repeat) { const next = after(r, r.next); if (next) change(`Skipped. Next ${longDate(next)}`, r, { ...r, next }); },
     tag(t: Task, tags: string[], text: string) { change(text, t, { ...t, tags }); },
     renameTag(from: string, to: string) {

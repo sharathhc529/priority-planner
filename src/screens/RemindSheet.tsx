@@ -3,7 +3,8 @@ import type { Actions } from '../App';
 import type { Alerts } from '../alerts';
 import type { Repeat } from '../types';
 import { keepChoice, type Calendar } from '../calendar';
-import { newRepeat, toField } from '../logic';
+import { clock, newRepeat, toField } from '../logic';
+import { LogDue } from './Reminders';
 import { after, daysTo, EVERY, later, longDate, MAX_CALENDAR, read, rules, says, type Every, type Rule } from '../repeat';
 import { Icon } from '../Icon';
 import { Sheet } from '../Sheet';
@@ -70,6 +71,7 @@ export function RemindSheet({ item, preset, a, cal, al, now }: { item?: Repeat; 
           <button type="button" className="main" onClick={() => { close(); a.finishRepeat(item); }}><Icon name="done" />Done</button>
           <button type="button" disabled={item.every === 'once'} onClick={() => { close(); a.skipRepeat(item); }}><Icon name="next" />Skip this one</button>
         </div>}
+        {item?.doneAt && <div className="acts one"><button type="button" onClick={() => { close(); a.reopenRepeat(item); }}><Icon name="up" />Not done yet, bring it back</button></div>}
         <label className="lab" htmlFor="r-title">What is it?</label>
         <input id="r-title" value={title} maxLength={120} autoFocus={!item && !preset} placeholder="LIC 15 Jan yearly 10 days before" onChange={(e) => setTitle(e.target.value)} />
         {useful && <button type="button" className="fill" onClick={fill}><span>Fill in for me: <b>{useful.title}</b>{useful.day && `, ${longDate(useful.day)}`}{useful.every && `, ${useful.every === 'once' ? 'just once' : `every ${EVERY.find(([k]) => k === useful.every)![1].toLowerCase()}`}`}{useful.before !== undefined && `, ${useful.before} days before`}</span></button>}
@@ -87,6 +89,7 @@ export function RemindSheet({ item, preset, a, cal, al, now }: { item?: Repeat; 
         {cal.available ? <label className="tick"><input type="checkbox" checked={onCal} onChange={(e) => setOnCal(e.target.checked)} />Add to Google Calendar</label> : <small>Sign in with Google to add this to your calendar too.</small>}
         {cal.available && onCal && days > MAX_CALENDAR && <small>Google Calendar can warn at most {MAX_CALENDAR} days ahead, so it will use {MAX_CALENDAR}. This app will use {days}.</small>}
         {!al.on && al.can && <label className="tick"><input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} />Turn on notifications on this device</label>}
+        {item && <><div className="lab">Done log</div>{item.log.length ? <div className="card log">{[...item.log].reverse().map((l) => <div key={l.at}><Icon name="done" /><span><b>{longDate(l.at)}, {clock(l.at)}{l.amount && <em>{l.amount}</em>}</b><LogDue at={l.at} due={l.due} /></span></div>)}</div> : <small>Not done yet. Each time you tap Done, the date is kept here.</small>}</>}
         <div className="savebar">
           {next > 0 && next < now && !leaving && <p className="warn">{daysTo(next, now) < 0 ? 'That date has passed, so it will show as overdue.' : `${nice(time)} has already passed today.`}</p>}
           {leaving && <p className="warn" role="alert">You haven't saved this. Save it?</p>}
