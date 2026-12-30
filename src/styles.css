@@ -21,11 +21,10 @@ main{padding:28px 22px 100px;max-width:640px;margin:auto;display:flex;flex-direc
 nav{position:fixed;inset:auto 0 0;z-index:2;display:flex;background:#fff;border-top:1px solid var(--line);padding:9px 10px max(12px,env(safe-area-inset-bottom))}
 nav a{flex:1;height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--mute);text-decoration:none;font-size:11px;font-weight:500}
 nav a[aria-current]{color:var(--ink);font-weight:600}
-.brand,.account,.wide,nav .version,nav .extra{display:none}
+.brand,.account,.wide,nav .extra{display:none}
 nav .more{flex:1;height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--mute);font-size:11px;font-weight:500}nav .more[aria-current]{color:var(--ink);font-weight:600}
 nav a{position:relative}nav em{position:absolute;top:-2px;left:calc(50% + 6px);min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--rust);color:#fff;font:600 11px/17px var(--body,inherit);text-align:center}
 .moregrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.moregrid button{min-height:64px;padding:0 16px;display:flex;align-items:center;gap:11px;font-weight:600}.moregrid .icon{color:var(--green)}.moregrid [aria-current]{border-color:var(--green)}
-.version{min-height:44px;font-size:12px;color:var(--mute);text-align:center}
 .sheet ul{margin:6px 0 0;padding-left:20px;color:var(--soft)}.sheet a.link{display:flex;align-items:center}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px}
 header p{font-size:13px;color:var(--mute);margin-top:3px}
@@ -217,9 +216,9 @@ dialog::backdrop{background:rgb(35 35 32/.6)}
   nav a{flex:none;height:44px;flex-direction:row;justify-content:flex-start;gap:11px;padding:0 12px;border-radius:9px;font-size:14px}
   nav a[aria-current],nav a:hover{background:var(--sand)}
   .brand{display:block;font:700 20px var(--display);padding:0 10px 22px}
-  .account{display:block;text-align:left;margin-top:auto;padding:12px;background:var(--bg);border-radius:10px}
-  nav .version{display:block}nav .extra{display:flex}nav .more{display:none}nav em{position:static;margin-left:auto}
-  .account b{display:block;font-weight:600}
+  .account{display:flex;align-items:center;gap:11px;text-align:left;margin-top:auto;padding:12px;background:var(--bg);border-radius:10px}
+  nav .extra{display:flex}nav .more{display:none}nav em{position:static;margin-left:auto}
+  .account span{min-width:0;overflow-wrap:anywhere}.account b,.account small{display:block}.account b{font-weight:600}.account:hover{background:var(--sand)}
   .wide{display:block}.title small.wide{display:block}.phone{display:none}
   .bell{display:none}
   .add{width:auto;padding:0 20px;border-radius:10px}.add span{display:inline}
