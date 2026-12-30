@@ -7,7 +7,7 @@ import { Icon } from '../Icon';
 import { Sortable } from '../Sortable';
 import { TaskRow } from '../TaskRow';
 
-export const KINDS: [Kind, string, string][] = [['idea', 'Idea', 'Ideas'], ['reminder', 'Reminder', 'Reminders'], ['someday', 'Someday', 'Someday']];
+export const KINDS: [Kind, string, string][] = [['idea', 'Idea', 'Ideas'], ['reminder', 'To do', 'To do'], ['someday', 'Someday', 'Someday']];
 
 export function StoredScreen({ v, now, a, openBell }: ScreenProps) {
   const [q, setQ] = useState('');

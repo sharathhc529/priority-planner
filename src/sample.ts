@@ -1,5 +1,5 @@
 import type { Item } from './types';
-import { newEvent, newTask } from './logic';
+import { newEvent, newRepeat, newTask, startOfDay } from './logic';
 
 /** Example tasks for the preview build, timed around the moment it is opened. */
 export const isSample = (i: Item) => i.id.startsWith('sample-');
@@ -18,6 +18,8 @@ export function sample(): Item[] {
     ...([['Send the invoice', 0, 'Office'], ['Water the plants', 1, 'Home'], ['Practise the new raga', 1, 'Hobby'], ['Reply to the school', 3, 'Home'], ['Fix the login bug', 4, 'Office']] as const).map(([title, ago, tag]) => newTask({ title, tags: [tag], status: 'done', createdAt: now - 9 * day, updatedAt: now - ago * day - 5 * m, doneAt: now - ago * day - 5 * m, blocks: [{ at: now - ago * day - 5 * m, min: 15 }] })),
     newEvent('Team standup', now + 56 * m),
     newEvent('Badminton', now + 440 * m),
+    ...([['LIC premium', 9, 'year', 15, '₹12,400'], ['Emission test', -2, 'half', 15, null], ['RD instalment', 6, 'month', 3, '₹5,000'], ['Vehicle insurance', 74, 'year', 28, null], ['FD maturity', 131, 'once', 7, '₹1,00,000']] as const)
+      .map(([title, days, every, before, amount]) => { const d = new Date(startOfDay(now)); d.setDate(d.getDate() + days); d.setHours(9); return newRepeat({ title, next: d.getTime(), every, before, amount }); }),
   ];
   return list.map((i, n) => ({ ...i, id: `sample-${n}` }));
 }

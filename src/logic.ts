@@ -1,4 +1,5 @@
-import type { FixedEvent, Item, Quad, Task } from './types';
+import type { FixedEvent, Item, Quad, Repeat, Task } from './types';
+import { needsYou } from './repeat';
 
 export const MAX_PRIORITY = 3;
 export const BLOCK = 15;
@@ -8,6 +9,7 @@ export const startOfDay = (t: number) => new Date(t).setHours(0, 0, 0, 0);
 /** The value a date and time field wants, in local time. */
 export const toField = (t: number) => new Date(t - new Date(t).getTimezoneOffset() * MIN).toISOString().slice(0, 16);
 export const isTask = (i: Item): i is Task => i.type === 'task';
+export const isRepeat = (i: Item): i is Repeat => i.type === 'repeat';
 export const isEvent = (i: Item): i is FixedEvent => i.type === 'event';
 
 /** Sort key: where it was dragged to, or oldest first in Priority and newest first in Stored. */
@@ -73,8 +75,14 @@ export function views(items: Item[], now: number) {
   const events = meetings.filter((e) => startOfDay(e.at) === today);
   // Stored tasks have deadlines too, and must not pass unseen.
   const dueSoon = tasks.filter((t) => t.status !== 'done' && t.due && startOfDay(t.due) <= today);
+  const repeats = live.filter(isRepeat).filter((r) => !r.doneAt).sort((a, b) => a.next - b.next);
+  // On the dashboard once their reminding has begun.
+  const calling = repeats.filter((r) => needsYou(r, now));
   return {
     priority,
+    repeats,
+    repeatsDone: live.filter(isRepeat).filter((r) => r.doneAt).sort((a, b) => b.doneAt! - a.doneAt!),
+    calling,
     running: priority.find(isRunning) ?? null,
     paused: priority.filter((t) => !isRunning(t) && (t.run || t.blocks.length > 0)),
     inProgress: priority.filter((t) => t.run || t.blocks.length > 0).length,
@@ -86,6 +94,7 @@ export function views(items: Item[], now: number) {
     blocks: tasks.flatMap((t) => t.blocks),
     ahead: [
       ...[...events, ...meetings.slice(events.length, events.length + 3)].map((e) => ({ id: e.id, at: e.at, title: e.title, due: false })),
+      ...calling.map((r) => ({ id: r.id, at: r.next, title: r.title, due: true })),
       ...dueSoon.map((t) => ({ id: t.id, at: t.due!, title: t.title, due: true })),
     ].sort((a, b) => a.at - b.at),
   };
@@ -142,6 +151,10 @@ export const newEvent = (title: string, at: number, now = Date.now()): FixedEven
   id: crypto.randomUUID(), type: 'event', title, at, createdAt: now, updatedAt: now, deletedAt: null,
 });
 
+export const newRepeat = (p: Partial<Repeat> & { title: string; next: number }, now = Date.now()): Repeat => ({
+  id: crypto.randomUUID(), type: 'repeat', first: p.next, every: 'year', rule: 'date', before: 7, doneAt: null, log: [], createdAt: now, updatedAt: now, deletedAt: null, ...p,
+});
+
 /** Reads a backup, and rejects anything that isn't one. */
 export function parseBackup(text: string): Item[] {
   const data = JSON.parse(text);
@@ -151,6 +164,8 @@ export function parseBackup(text: string): Item[] {
     if (typeof i?.id !== 'string' || !i.id || i.id.includes('/') || typeof i.title !== 'string') throw new Error('Not a Now backup');
     const base = { createdAt: 0, updatedAt: 0, deletedAt: null };
     if (i.type === 'event' && typeof i.at === 'number') return { ...base, ...i } as FixedEvent;
+    if (i.type === 'repeat' && Number.isFinite(i.next) && Number.isFinite(i.first) && ['week', 'month', 'quarter', 'half', 'year', 'once'].includes(i.every) && ['date', 'nth', 'last'].includes(i.rule))
+      return { ...newRepeat({ title: i.title, next: i.next }), ...base, ...i, before: Math.max(0, Math.min(365, Number(i.before) || 0)), amount: typeof i.amount === 'string' ? i.amount : null, log: Array.isArray(i.log) ? i.log : [] } as Repeat;
     if (i.type !== 'task' || !['priority', 'stored', 'done'].includes(i.status) || typeof i.minutes !== 'number') throw new Error('Not a Now backup');
     return { ...newTask({ title: i.title }), ...base, ...i, blocks: Array.isArray(i.blocks) ? i.blocks : [], tags: Array.isArray(i.tags) ? i.tags.filter((x: unknown) => typeof x === 'string' && x).map((x: string) => x.slice(0, 24)) : [] } as Task;
   });

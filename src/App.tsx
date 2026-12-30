@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { Item, Quad, Store, Task } from './types';
+import type { Item, Quad, Repeat, Store, Task } from './types';
 import { between, BLOCK, blockLeft, isRunning, isTask, MAX_PRIORITY, pauseRun, stopRun, views } from './logic';
 import { useAlerts, type Alerts } from './alerts';
 import { useUpdate } from './update';
@@ -15,6 +15,10 @@ import { ChartScreen } from './screens/Chart';
 import { NewsScreen } from './screens/News';
 import { pickSpark } from './spark';
 import { SparkMoment } from './Spark';
+import { RemindersScreen } from './screens/Reminders';
+import { NextSheet, RemindSheet } from './screens/RemindSheet';
+import { MoreSheet } from './screens/MoreSheet';
+import { after, daysTo, longDate, type Every } from './repeat';
 import { DoneScreen } from './screens/Done';
 import { TaskForm } from './screens/TaskForm';
 import { CapSheet } from './screens/CapSheet';
@@ -27,7 +31,9 @@ import { AlertSheet } from './screens/AlertSheet';
 import type { DriveStore } from './screens/DriveCard';
 import { DataSheet } from './screens/DataSheet';
 
-const TABS = [['now', 'Now'], ['priority', 'Priority'], ['stored', 'Stored'], ['tags', 'Tags'], ['done', 'Done'], ['chart', 'Chart'], ['news', 'News']] as const;
+const TABS = [['now', 'Now'], ['priority', 'Priority'], ['stored', 'Stored'], ['remind', 'Reminders'], ['tags', 'Tags'], ['done', 'Done'], ['chart', 'Chart'], ['news', 'News']] as const;
+/** On a phone, the rest sit under More. */
+const BAR = 4;
 export type Tab = (typeof TABS)[number][0];
 export type Actions = ReturnType<typeof useActions>;
 type Form = { task?: Task; dest?: 'priority' | 'stored'; tags?: string[] } | null;
@@ -42,6 +48,8 @@ const readTab = (): Tab => TABS.find(([t]) => `#${t}` === location.hash)?.[0] ??
 function useActions(items: Item[], store: Store, go: (t: Tab) => void) {
   const [form, setForm] = useState<Form>(null);
   const [asking, setAsking] = useState<{ t: Task; start?: boolean } | null>(null);
+  const [remind, setRemind] = useState<{ item?: Repeat; preset?: { title: string; every: Every; before: number } } | null>(null);
+  const [nexting, setNexting] = useState<Repeat | null>(null);
   const [moment, setMoment] = useState<Task | null>(null);
   const endMoment = useCallback(() => setMoment(null), []);
   const [toast, setToast] = useState<{ text: string; undo?: Item[] } | null>(null);
@@ -51,7 +59,12 @@ function useActions(items: Item[], store: Store, go: (t: Tab) => void) {
     return () => clearTimeout(t);
   }, [toast]);
 
-  const put = (...changed: Item[]) => store.put(changed.map((i) => ({ ...i, updatedAt: Date.now() })));
+  /** What the calendar was last sent is always taken from now, so an undo or an old copy still reaches it. */
+  const put = (...changed: Item[]) => store.put(changed.map((i) => {
+    const cur = items.find((x) => x.id === i.id);
+    const sent = !cur ? {} : cur.type === 'repeat' ? { sent: cur.sent ?? null, calId: cur.calId ?? null } : { calSync: cur.calSync ?? null, calId: cur.calId ?? null };
+    return { ...i, ...sent, updatedAt: Date.now() } as Item;
+  }));
   const top = items.filter(isTask).filter((t) => t.status === 'priority' && !t.deletedAt);
   const full = (t: Task) => top.filter((x) => x.id !== t.id).length >= MAX_PRIORITY;
   /** Saves with a way back. */
@@ -69,7 +82,7 @@ function useActions(items: Item[], store: Store, go: (t: Tab) => void) {
   };
 
   return {
-    moment, endMoment, form, setForm, asking, setAsking, toast, setToast, put,
+    moment, endMoment, remind, setRemind, nexting, setNexting, form, setForm, asking, setAsking, toast, setToast, put,
     /** Every route into Priority comes through here, so the limit of three always holds. */
     save(t: Task) {
       const was = items.find((i) => i.id === t.id);
@@ -108,6 +121,21 @@ function useActions(items: Item[], store: Store, go: (t: Tab) => void) {
       setToast({ text: 'Added to Stored' });
     },
     show: go,
+    saveRepeat(r: Repeat, was?: Repeat) {
+      put(r);
+      setToast(was ? { text: 'Saved', undo: [was] } : { text: `First reminder ${daysTo(r.next, Date.now()) <= r.before ? 'is now showing' : longDate(r.next - r.before * 86_400_000)}` });
+    },
+    /** Marks it done and sets the next date. A day other than the planned one raises a question first. */
+    finishRepeat(r: Repeat) {
+      const now = Date.now();
+      if (r.every === 'once') return change('Done', r, { ...r, doneAt: now, log: [...r.log, { at: now, due: r.next }] });
+      if (r.every !== 'week' && daysTo(r.next, now) !== 0) return setNexting(r);
+      this.nextRepeat(r, after(r, Math.max(r.next, now))!);
+    },
+    nextRepeat(r: Repeat, next: number, first = r.first) {
+      change(`Done. Next ${longDate(next)}`, r, { ...r, next, first, rule: first === r.first ? r.rule : 'date', log: [...r.log, { at: Date.now(), due: r.next }].slice(-50) });
+    },
+    skipRepeat(r: Repeat) { const next = after(r, r.next); if (next) change(`Skipped. Next ${longDate(next)}`, r, { ...r, next }); },
     tag(t: Task, tags: string[], text: string) { change(text, t, { ...t, tags }); },
     renameTag(from: string, to: string) {
       const mine = items.filter(isTask).filter((t) => has(t, from));
@@ -131,7 +159,7 @@ function useActions(items: Item[], store: Store, go: (t: Tab) => void) {
       setToast({ text: `${list.length} deleted`, undo: list });
     },
     restore(i: Item) {
-      if (!isTask(i)) return put({ ...i, deletedAt: null });
+      if (!isTask(i)) { put({ ...i, deletedAt: null }); return setToast({ text: 'Brought back' }); }
       put({ ...i, deletedAt: null, doneAt: null, status: 'stored', pos: null });
       setToast({ text: 'Back in Stored' });
     },
@@ -161,6 +189,7 @@ export function App({ store, name, onLeave, demo, askCalendar, drive, onSignIn, 
   const [error, setError] = useState('');
   const [tab, setTab] = useState<Tab>(readTab);
   const [data, setData] = useState(false);
+  const [more, setMore] = useState(false);
   const [bell, setBell] = useState(false);
   const [about, setAbout] = useState(false);
   const [talk, setTalk] = useState(false);
@@ -202,9 +231,10 @@ export function App({ store, name, onLeave, demo, askCalendar, drive, onSignIn, 
     <div className="shell">
       <nav aria-label="Sections">
         <div className="brand">Priority Planner</div>
-        {TABS.map(([id, label]) => (
-          <a key={id} href={`#${id}`} aria-current={tab === id ? 'page' : undefined}><Icon name={id} /><span>{label}</span></a>
+        {TABS.map(([id, label], n) => (
+          <a key={id} className={n < BAR ? '' : 'extra'} href={`#${id}`} aria-current={tab === id ? 'page' : undefined}><Icon name={id} /><span>{label}</span>{id === 'remind' && v.calling.length > 0 && <em aria-label={`${v.calling.length} need you`}>{v.calling.length}</em>}</a>
         ))}
+        <button className="more" aria-current={TABS.findIndex(([t]) => t === tab) >= BAR ? 'page' : undefined} aria-label="More tabs" onClick={() => setMore(true)}><Icon name={TABS.findIndex(([t]) => t === tab) >= BAR ? tab : 'more'} /><span>{TABS.findIndex(([t]) => t === tab) >= BAR ? TABS.find(([t]) => t === tab)![1] : 'More'}</span></button>
         <button className="account" onClick={() => setData(true)}>
           <b>{name ?? 'This device only'}</b>
           <small>{store.mode === 'drive' ? (sync?.state === 'saved' ? 'Saved in your Google Drive' : sync?.state === 'saving' ? 'Saving to your Google Drive' : 'Waiting to sync') : store.mode === 'cloud' ? 'Google Drive and backup' : 'Backup and deleted tasks'}</small>
@@ -223,6 +253,7 @@ export function App({ store, name, onLeave, demo, askCalendar, drive, onSignIn, 
         {demo && samples.length > 0 && <div className="note demo"><span>Sample tasks, to try it out.</span><button className="link" onClick={clearSample}>Clear them</button></div>}
         {tab === 'now' && <NowScreen {...p} />}
         {tab === 'priority' && <PriorityScreen {...p} />}
+        {tab === 'remind' && <RemindersScreen {...p} />}
         {tab === 'tags' && <TagsScreen {...p} />}
         {tab === 'chart' && <ChartScreen {...p} />}
         {tab === 'news' && <NewsScreen now={now} demo={demo} openBell={p.openBell} />}
@@ -230,6 +261,9 @@ export function App({ store, name, onLeave, demo, askCalendar, drive, onSignIn, 
         {tab === 'stored' && <StoredScreen {...p} />}
       </main>
       {a.form && <TaskForm key={a.form.task?.id ?? 'new'} {...a.form} all={p.tags} a={a} cal={cal} now={now} full={v.priority.length >= MAX_PRIORITY} />}
+      {a.remind && <RemindSheet key={a.remind.item?.id ?? 'new'} {...a.remind} a={a} cal={cal} al={al} now={now} />}
+      {a.nexting && <NextSheet r={a.nexting} a={a} now={now} />}
+      {more && <MoreSheet tabs={TABS.slice(BAR)} tab={tab} go={go} close={() => setMore(false)} />}
       {a.asking && <CapSheet task={a.asking.t} start={a.asking.start} old={items.some((i) => i.id === a.asking!.t.id)} v={v} now={now} a={a} />}
       {about && <AboutSheet up={up} close={() => setAbout(false)} feedback={canSendFeedback && !demo ? () => { setAbout(false); setTalk(true); } : undefined} />}
       {talk && <FeedbackSheet close={() => setTalk(false)} name={name} email={email} />}
