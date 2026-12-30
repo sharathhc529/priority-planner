@@ -66,9 +66,8 @@ export function EventSheet({ was, title: given, day: on, a, cal, now }: { was?: 
         <div className="savebar">
           {over && at > 0 && !leaving && !was && <p className="warn">That time has already passed.</p>}
           {leaving && <p className="warn" role="alert">You haven't saved this. Save it?</p>}
-          <div className="row">{leaving && <button type="button" className="btn grow" onClick={close}>Discard</button>}<button className="btn dark grow" disabled={!ok}>Save</button></div>
+          <div className="row">{leaving && <button type="button" className="btn grow" onClick={close}>Discard</button>}{was && !leaving && <button type="button" className="btn danger" onClick={() => { close(); a.remove(was); }}>{was.from ? 'Cancel appointment' : 'Delete'}</button>}<button className="btn dark grow" disabled={!ok || Boolean(was && !changed)}>Save</button></div>
         </div>
-        {was && <button type="button" className="btn quiet" onClick={() => { close(); a.remove(was); }}>{was.from ? 'Cancel this appointment' : 'Delete event'}</button>}
       </form>
     </Sheet>
   );

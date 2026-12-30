@@ -73,8 +73,6 @@ export function RemindSheet({ item, title: given, preset, a, cal, al, now }: { t
         {!item && <KindTabs on="remind" title={title} a={a} />}
         <input id="r-title" className="big" aria-label="Title" value={title} maxLength={120} autoFocus={!item && !preset} placeholder="LIC 15 Jan yearly 10 days before" onChange={(e) => setTitle(e.target.value)} />
         {useful && <button type="button" className="fill" onClick={fill}><span>Fill in for me: <b>{useful.title}</b>{useful.day && `, ${longDate(useful.day)}`}{useful.every && `, ${useful.every === 'once' ? 'just once' : `every ${EVERY.find(([k]) => k === useful.every)![1].toLowerCase()}`}`}{useful.before !== undefined && `, ${useful.before} days before`}</span></button>}
-        {item && !item.doneAt && <div className="row"><button type="button" className="btn green grow" onClick={() => { close(); a.finishRepeat(item); }}><Icon name="done" />Mark done</button>{item.every !== 'once' && <button type="button" className="btn" onClick={() => { close(); a.skipRepeat(item); }}>Skip this one</button>}</div>}
-        {item?.doneAt && <button type="button" className="btn full" onClick={() => { close(); a.reopenRepeat(item); }}><Icon name="up" />Not done yet, bring it back</button>}
         <div className="rows">
           <label><Icon name="calendar" /><span className="cell"><small>Next due</small><input id="r-day" type="date" value={day} onChange={(e) => setDay(e.target.value)} onClick={pickDate} /></span></label>
           <div><Icon name="repeat" /><span className="cell"><small>Repeats</small><select id="r-every" aria-label="Repeats" value={every} onChange={(e) => setEvery(e.target.value as Every)}>{EVERY.map(([k, name]) => <option key={k} value={k}>{k === 'once' ? name : `Every ${name.toLowerCase()}`}</option>)}</select>
@@ -92,9 +90,12 @@ export function RemindSheet({ item, title: given, preset, a, cal, al, now }: { t
         <div className="savebar">
           {next > 0 && next < now && !leaving && !kept && <p className="warn">{daysTo(next, now) < 0 ? 'That date has passed, so it will show as overdue.' : `${nice(time)} has already passed today.`}</p>}
           {leaving && <p className="warn" role="alert">You haven't saved this. Save it?</p>}
-          <div className="row">{leaving && <button type="button" className="btn grow" onClick={close}>Discard</button>}<button className="btn dark grow" disabled={!ok || Boolean(item && !changed)}>Save</button></div>
+          <div className="row">{leaving && <button type="button" className="btn grow" onClick={close}>Discard</button>}
+            {item && !leaving && <button type="button" className="btn danger" onClick={() => { close(); a.remove(item); }}>Delete</button>}
+            {item && !leaving && (item.doneAt ? <button type="button" className="btn grow" onClick={() => { close(); a.reopenRepeat(item); }}>Bring back</button>
+              : <button type="button" className="btn green grow" onClick={() => { close(); a.finishRepeat({ ...item, title: title.trim() || item.title, before: days, amount: amount.trim() || null }); }}>Mark done</button>)}
+            <button className="btn dark grow" disabled={!ok || Boolean(item && !changed)}>Save</button></div>
         </div>
-        {item && <button type="button" className="btn quiet" onClick={() => { close(); a.remove(item); }}>Delete reminder</button>}
       </form>
     </Sheet>
   );
