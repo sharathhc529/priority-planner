@@ -172,6 +172,8 @@ function useActions(items: Item[], store: Store, go: (t: Tab) => void) {
     },
     restore(i: Item) {
       if (!isTask(i)) { put({ ...i, deletedAt: null }); return setToast({ text: 'Brought back' }); }
+      // A finished task that was deleted goes back to Done, not onto the to-do list.
+      if (i.deletedAt && i.status === 'done') { put({ ...i, deletedAt: null }); return setToast({ text: 'Back in Done' }); }
       put({ ...i, deletedAt: null, doneAt: null, status: 'stored', pos: null });
       setToast({ text: 'Back in Stored' });
     },
@@ -281,7 +283,7 @@ export function App({ store, name, onLeave, demo, askCalendar, drive, onSignIn, 
       {a.asking && <CapSheet task={a.asking.t} start={a.asking.start} old={items.some((i) => i.id === a.asking!.t.id)} v={v} now={now} a={a} />}
       {about && <AboutSheet up={up} close={() => setAbout(false)} feedback={canSendFeedback && !demo ? () => { setAbout(false); setTalk(true); } : undefined} />}
       {talk && <FeedbackSheet close={() => setTalk(false)} name={name} email={email} />}
-      {bell && <AlertSheet al={al} close={() => setBell(false)} calendar={cal.available} account={{ mode: store.mode, name, email, onLeave, onSignIn, demo }} links={[['Backup and deleted tasks', () => { setBell(false); setData(true); }], ...(canSendFeedback && !demo ? [['Send feedback', () => { setBell(false); setTalk(true); }] as [string, () => void]] : []), [up.next ? `Update to ${up.next.version}` : `About, version ${VERSION}`, () => { setBell(false); setAbout(true); }]]} />}
+      {bell && <AlertSheet al={al} close={() => setBell(false)} calendar={cal.available} account={{ mode: store.mode, name, email, onLeave, onSignIn, demo }} links={[['Backup', () => { setBell(false); setData(true); }], ...(canSendFeedback && !demo ? [['Send feedback', () => { setBell(false); setTalk(true); }] as [string, () => void]] : []), [up.next ? `Update to ${up.next.version}` : `About, version ${VERSION}`, () => { setBell(false); setAbout(true); }]]} />}
       {data && <DataSheet items={items} a={a} close={() => setData(false)} mode={store.mode} demo={demo} drive={drive} sync={sync} />}
       {a.moment && !a.asking && !a.form && <SparkMoment t={a.moment} close={a.endMoment} off={() => { setSparks(false); a.endMoment(); }} />}
       <div className="toasts" role="status">

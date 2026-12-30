@@ -1,5 +1,6 @@
 /** Newest first. Add an entry whenever the version in package.json changes. */
 export const CHANGES: [string, string[]][] = [
+  ['3.3.2', ['Deleted reminders stay in the Reminders log, and other deleted items under Done, so you can bring them back']],
   ['3.3.1', ['Delete, Mark done and Save are together in one line']],
   ['3.3.0', ['The + button now adds a task, event or reminder', 'New Calendar tab with a month view', 'Events can have an end time, place and note, or last all day', 'Reminders are simpler to edit', 'Appointments, for times people can book, can be turned on in Settings']],
   ['3.2.0', ['Reminders keeps a log of when each one was done, and whether it was early or late']],
