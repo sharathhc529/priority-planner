@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import type { Access } from './google';
 import type { FixedEvent } from './types';
 import { startOfDay } from './logic';
+import { canFind } from './news';
 import { endOf } from './slots';
 
 /** The person's own Google calendars, from one account or several, read only, for the next 30 days. Kept on this device and nowhere else. */
 export interface Cal { id: string; name: string; color: string; on: boolean }
 export interface Busy { id: string; cal: string; title: string; at: number; end: number; allDay?: boolean; free?: boolean; maybe?: boolean; place?: string; link?: string; uid?: string; color?: string; mine?: FixedEvent }
-export interface Linked { email: string; at: number; cals: Cal[]; list: Busy[] }
+/** An account, or one calendar added by its link. The link is a secret, so it is kept with this and never in a backup. */
+export interface Linked { url?: string; email: string; at: number; cals: Cal[]; list: Busy[] }
 export interface Saved { who: string; accounts: Linked[] }
 
 const API = 'https://www.googleapis.com/calendar/v3';
@@ -27,6 +29,26 @@ export const setHours = (a: number, b: number) => { try { localStorage.setItem(H
 
 export const addDays = (t: number, n: number) => { const d = new Date(startOfDay(t)); d.setDate(d.getDate() + n); return d.getTime(); };
 const localDate = (s: string) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).getTime(); };
+
+const FINDER = import.meta.env.VITE_FEEDBACK_URL as string | undefined;
+/** The same three kinds of address the script agrees to open. */
+const LINKS = [/^https:\/\/calendar\.google\.com\/calendar\/ical\/[^\s?#\\]+\.ics$/, /^https:\/\/outlook\.(live|office|office365)\.com\/owa\/+calendar\/[^\s?#\\]+\.ics$/i, /^https:\/\/p\d{1,3}-(caldav|calendars?)\.icloud\.com\/published\/2\/[\w-]+$/];
+/** Tidies a pasted link, or says what is wrong with it. */
+export function checkLink(text: string): { url?: string; wrong?: string } {
+  const url = text.trim().replace(/^webcals?:\/\//i, 'https://').replace(/^http:/i, 'https:');
+  if (LINKS.some((r) => r.test(url))) return { url };
+  if (/^https:\/\/calendar\.google\.com\//.test(url)) return { wrong: 'That link opens a calendar page. Copy the one named “Secret address in iCal format”. It ends in .ics.' };
+  if (/^https:\/\/outlook\./.test(url)) return { wrong: 'That link opens a web page. Copy the ICS link instead. It ends in .ics.' };
+  return { wrong: 'Paste a calendar link from Google, Outlook or iCloud.' };
+}
+const WHY: Record<string, string> = { gone: 'That link no longer works. It may have been reset, so copy it again.', large: 'That calendar is too big to read.', address: 'That address is not a calendar link.' };
+/** Browsers can't read these links, so the app's own script fetches the file and keeps nothing. */
+async function fetchLink(url: string, now: number) {
+  const res = await fetch(FINDER!, { method: 'POST', body: JSON.stringify({ kind: 'calendar', url }) }), d = await res.json();
+  if (!d.ok || typeof d.ics !== 'string') throw new Error(WHY[d.why] ?? 'The calendar could not be fetched just now. Try again in a while.');
+  const me = decodeURIComponent(url.match(/\/ical\/([^/]+)\//)?.[1] ?? '').toLowerCase();
+  return (await import('./ics')).readIcs(d.ics, startOfDay(now), addDays(now, DAYS), me);
+}
 const hex = (s: unknown) => (typeof s === 'string' && /^#[0-9a-f]{6}$/i.test(s) ? s : '#646A62');
 
 interface GoogleEvent { id: string; iCalUID?: string; summary?: string; status?: string; transparency?: string; eventType?: string; htmlLink?: string; location?: string; start?: { date?: string; dateTime?: string }; end?: { date?: string; dateTime?: string }; attendees?: { self?: boolean; responseStatus?: string }[] }
@@ -93,7 +115,7 @@ export function useBusy({ ask, who, sample }: GoogleCals) {
   const load = async (key: Access, asked?: string) => {
     try {
       const r = await fetchBusy(key.token, cur.current, Date.now()), old = cur.current.find((x) => x.email === r.email);
-      if (!old && cur.current.length >= MOST) return `You can connect up to ${MOST} accounts.`;
+      if (!old && cur.current.filter((x) => !x.url).length >= MOST) return `You can connect up to ${MOST} accounts.`;
       const next = { email: r.email, at: Date.now(), cals: r.cals, list: [...r.list, ...(old?.list ?? []).filter((b) => r.missed.includes(b.cal))] };
       keepPass(r.email, key);
       keep(old ? cur.current.map((x) => (x === old ? next : x)) : [...cur.current, next]);
@@ -105,6 +127,20 @@ export function useBusy({ ask, who, sample }: GoogleCals) {
     }
     return '';
   };
+  const loadLink = async (url: string, name?: string) => {
+    const old = cur.current.find((x) => x.url === url), label = name?.trim() || old?.cals[0].name;
+    try {
+      const r = await fetchLink(url, Date.now());
+      if (r.name === 'Priority Planner') return 'That calendar only holds what is already in this app.';
+      const now = cur.current.find((x) => x.url === url), used = new Set([MINE, ...cur.current.flatMap((x) => x.cals.map((c) => c.color))]);
+      const id = now?.email ?? `link ${crypto.randomUUID()}`, cal: Cal = { id, name: label || r.name || 'Calendar', color: now?.cals[0].color ?? SPARE.find((c) => !used.has(c)) ?? SPARE[0], on: now?.cals[0].on ?? true };
+      const next: Linked = { url, email: id, at: Date.now(), cals: [cal], list: r.list.map((b, n) => ({ ...b, id: `${id} ${n}`, cal: id })) };
+      // It may have been removed while it was being read.
+      if (now) keep(cur.current.map((x) => (x === now ? next : x))); else if (!old) keep([...cur.current, next]);
+    } catch (e) { return `${label ? `${label}: ` : ''}${(e as Error).message}`; }
+    return '';
+  };
+  const links = (only?: string[]) => cur.current.filter((x) => x.url && (!only || only.includes(x.email))).map((x) => loadLink(x.url!));
   const run = async (jobs: () => Promise<string[]>) => {
     if (working.current) return;
     working.current = true; setBusy(true); setError('');
@@ -117,11 +153,10 @@ export function useBusy({ ask, who, sample }: GoogleCals) {
   const add = () => (ask ? run(async () => [await load(await ask(cur.current.length ? undefined : who || undefined))]) : undefined);
   const sync = (only?: string[]) => {
     if (sample) return keep(cur.current.map((x) => ({ ...x, at: Date.now() })));
-    if (!ask) return;
     if (!cur.current.length) return add();
     return run(async () => {
-      const stale = cur.current.filter((x) => !pass(x.email) && (!only || only.includes(x.email))), going = ready(only), out: string[] = [];
-      if (stale[0]) try { out.push(await load(await ask(stale[0].email), stale[0].email)); } catch (e) { out.push((e as Error).message); }
+      const stale = cur.current.filter((x) => !x.url && !pass(x.email) && (!only || only.includes(x.email))), going = [...ready(only), ...links(only)], out: string[] = [];
+      if (stale[0] && ask) try { out.push(await load(await ask(stale[0].email), stale[0].email)); } catch (e) { out.push((e as Error).message); }
       if (stale[1]) out.push(`Tap Sync once more for ${stale[1].email}.`);
       return [...await Promise.all(going), ...out];
     });
@@ -131,19 +166,28 @@ export function useBusy({ ask, who, sample }: GoogleCals) {
     keep(cur.current.map((x) => ({ ...x, cals: x.cals.map((c) => ({ ...c, on: on.get(c.id) ?? c.on })) })));
     if (changed.length) void sync(changed);
   };
+  /** Says what went wrong, or nothing when it is added. */
+  const addLink = async (url: string, name: string) => {
+    if (cur.current.filter((x) => x.url && x.url !== url).length >= MOST) return `You can add up to ${MOST} links.`;
+    if (working.current) return 'Still reading your other calendars. Try again in a moment.';
+    working.current = true; setBusy(true);
+    const wrong = await loadLink(url, name);
+    working.current = false; setBusy(false);
+    return wrong;
+  };
   const drop = (email: string) => { keepPass(email, null); keep(cur.current.filter((x) => x.email !== email)); setError(''); };
 
   // Reads again by itself while Google's permission lasts, about an hour.
   useEffect(() => {
     if (sample) return;
-    const look = () => { const old = cur.current.filter((x) => pass(x.email) && Date.now() - x.at > 10 * 60_000).map((x) => x.email); if (!document.hidden && old.length && !working.current) void run(() => Promise.all(ready(old))); };
+    const look = () => { const old = cur.current.filter((x) => (x.url ? Date.now() - x.at > 30 * 60_000 : pass(x.email) && Date.now() - x.at > 10 * 60_000)).map((x) => x.email); if (!document.hidden && navigator.onLine && old.length && !working.current) void run(() => Promise.all([...ready(old), ...links(old)])); };
     look();
     const t = setInterval(look, 60_000);
     document.addEventListener('visibilitychange', look);
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', look); };
   }, []);
 
-  return { can: Boolean(ask || sample), sample: Boolean(sample), accounts, busy, error, sync, add, choose, drop };
+  return { can: Boolean(ask || sample), sample: Boolean(sample), accounts, canLink: canFind && !sample, busy, error, sync, add, addLink, choose, drop };
 }
 
 /** What the connected calendars take up. The same event can sit in two calendars or accounts, and takes the time only once. */
