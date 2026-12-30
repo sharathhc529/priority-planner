@@ -1,16 +1,28 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Item } from './types';
-import { clock, isEvent } from './logic';
+import { clock, isEvent, isRepeat, startOfDay } from './logic';
+import { daysTo, longDate, warnAt } from './repeat';
 
 const MIN = 60_000, LATE = 5 * MIN;
 const PREF = 'now.alerts', SENT = 'now.alertsSent';
-export interface Alert { key: string; at: number; title: string; body: string }
+export interface Alert { key: string; at: number; title: string; body: string; /** Still worth showing until then, if the app was closed at the time. */ until?: number }
 
 /** Everything worth a knock: a finished block, and a warning before and at each deadline or meeting. */
-export function alertsFor(items: Item[]): Alert[] {
+export function alertsFor(items: Item[], now = Date.now()): Alert[] {
   const out: Alert[] = [];
   for (const i of items) {
     if (i.deletedAt) continue;
+    if (isRepeat(i)) {
+      if (i.doneAt) continue;
+      const early = warnAt(i), before = new Date(i.next); before.setDate(before.getDate() - 1);
+      const eve = before.getTime(), body = `${i.amount ? `${i.amount}, ` : ''}due ${longDate(i.next)}`;
+      if (i.before > 1 && early > i.updatedAt) out.push({ key: `rep:${i.id}:${i.next}:early`, at: early, until: eve, title: `${i.title} in ${i.before} days`, body });
+      if (i.before > 0 && eve > i.updatedAt) out.push({ key: `rep:${i.id}:${i.next}:eve`, at: eve, until: i.next, title: `${i.title} tomorrow`, body });
+      // On the day, then once a day until it is marked done.
+      const today = i.next + Math.max(0, daysTo(now, i.next)) * 86_400_000;
+      out.push({ key: `rep:${i.id}:${i.next}:${startOfDay(today)}`, at: today, until: today + 86_400_000, title: today === i.next ? `${i.title} is due today` : `${i.title} is overdue`, body });
+      continue;
+    }
     const meeting = isEvent(i);
     if (!meeting) {
       if (i.status === 'done') continue;
@@ -25,7 +37,7 @@ export function alertsFor(items: Item[]): Alert[] {
   }
   return out;
 }
-export const dueNow = (alerts: Alert[], sent: string[], now: number) => alerts.filter((a) => a.at <= now && now - a.at < LATE && !sent.includes(a.key));
+export const dueNow = (alerts: Alert[], sent: string[], now: number) => alerts.filter((a) => a.at <= now && (a.until ? now < a.until : now - a.at < LATE) && !sent.includes(a.key));
 
 let audio: AudioContext | null = null;
 /** Browsers allow sound only after a tap, so any tap readies it. */
@@ -74,7 +86,7 @@ export function useAlerts(items: Item[], now: number, demo?: boolean) {
     if (!pref.on) return;
     // Shared between tabs, so two open tabs don't both knock.
     try { sent.current = JSON.parse(localStorage.getItem(SENT) ?? '[]'); } catch { /* keep what we have */ }
-    const due = dueNow(alertsFor(items), sent.current, now);
+    const due = dueNow(alertsFor(items, now), sent.current, now);
     if (!due.length) return;
     sent.current = [...sent.current, ...due.map((a) => a.key)].slice(-200);
     try { localStorage.setItem(SENT, JSON.stringify(sent.current)); } catch { /* fine for this tab */ }

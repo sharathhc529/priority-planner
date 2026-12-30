@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Access } from './google';
 import type { Item, Store } from './types';
+import { MAX_CALENDAR, rrule } from './repeat';
 
 const API = 'https://www.googleapis.com/calendar/v3/calendars';
 const SAVED = 'now.calendarAccess';
@@ -10,17 +11,29 @@ const LAST = 'now.calendarChoice';
 export const lastChoice = () => { try { return localStorage.getItem(LAST) === '1'; } catch { return false; } };
 export const keepChoice = (on: boolean) => { try { localStorage.setItem(LAST, on ? '1' : '0'); } catch { /* only a convenience */ } };
 
-const when = (i: Item) => (i.type === 'event' ? i.at : i.due);
+const when = (i: Item) => (i.type === 'event' ? i.at : i.type === 'repeat' ? i.next : i.due);
+const sentOf = (i: Item) => (i.type === 'repeat' ? i.sent : i.calSync) ?? null;
 /** What the calendar should show for an item, or null for nothing. An item is up to date when this equals calSync. */
 export const wanted = (i: Item) => {
   const at = when(i);
+  if (i.type === 'repeat') return i.cal && !i.deletedAt && !i.doneAt ? JSON.stringify([i.title, i.next, rrule(i), i.before, i.amount ?? '']) : null;
   return i.cal && at && !i.deletedAt ? JSON.stringify([i.title, at, i.type === 'task' && i.status === 'done']) : null;
 };
-export const behind = (items: Item[]) => items.filter((i) => wanted(i) !== (i.calSync ?? null));
+export const behind = (items: Item[]) => items.filter((i) => wanted(i) !== sentOf(i));
 
 /** Calendar event ids allow only a-v and 0-9. An item's id without dashes fits, so a repeat can never make a double. */
 const eventId = (i: Item) => i.id.toLowerCase().replace(/[^a-v0-9]/g, '');
 const eventBody = (i: Item) => {
+  if (i.type === 'repeat') {
+    const rule = rrule(i), zone = Intl.DateTimeFormat().resolvedOptions().timeZone, early = Math.min(i.before, MAX_CALENDAR);
+    return {
+      id: eventId(i), status: 'confirmed', summary: i.amount ? `${i.title}, ${i.amount}` : i.title, description: 'From Priority Planner',
+      start: { dateTime: new Date(i.next).toISOString(), timeZone: zone }, end: { dateTime: new Date(i.next + 30 * 60_000).toISOString(), timeZone: zone },
+      ...(rule ? { recurrence: [rule] } : {}),
+      // Once on the chosen day, again the day before, and at the time itself.
+      reminders: { useDefault: false, overrides: [...new Set([early, ...(early > 1 ? [1] : []), 0])].map((d) => ({ method: 'popup', minutes: d * 1440 })) },
+    };
+  }
   const at = when(i)!, done = i.type === 'task' && i.status === 'done';
   return {
     id: eventId(i), status: 'confirmed',
@@ -101,7 +114,7 @@ export function useCalendar(items: Item[], store: Store, ask?: () => Promise<Acc
         await syncItems(access.token, latest.current, (i, sig, calId) => {
           // Uses the item as it is now, in case it was edited meanwhile.
           const cur = latest.current.find((x) => x.id === i.id);
-          if (cur) store.put([{ ...cur, calSync: sig, calId }]);
+          if (cur) store.put([cur.type === 'repeat' ? { ...cur, sent: sig, calId } : { ...cur, calSync: sig, calId }]);
         });
       } catch (e) {
         const s = (e as ApiError).status;

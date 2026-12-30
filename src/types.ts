@@ -44,7 +44,27 @@ export interface Task extends Base {
 /** Something at a fixed time, such as a meeting. */
 export interface FixedEvent extends Base { type: 'event'; at: number }
 
-export type Item = Task | FixedEvent;
+/** Something that comes round again, such as a premium or a renewal. */
+export interface Repeat extends Base {
+  type: 'repeat';
+  /** When it is next due. It stays there, overdue if need be, until it is marked done. */
+  next: number;
+  /** The date the plan counts from. */
+  first: number;
+  every: 'week' | 'month' | 'quarter' | 'half' | 'year' | 'once';
+  /** Same date, same weekday in the same week of the month, or that weekday in the last week. */
+  rule: 'date' | 'nth' | 'last';
+  /** Days before to start reminding. */
+  before: number;
+  amount?: string | null;
+  /** Set only when one that happens once is finished. */
+  doneAt: number | null;
+  log: { at: number; due: number }[];
+  /** What Google Calendar was last sent. Kept apart from calSync, which older versions would clear. */
+  sent?: string | null;
+}
+
+export type Item = Task | FixedEvent | Repeat;
 
 /** What a store must do. The screens know nothing else about storage. */
 export interface Store {

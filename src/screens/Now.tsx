@@ -4,6 +4,7 @@ import { nice, TimeField } from '../TimeField';
 import type { ScreenProps } from '../App';
 import type { FixedEvent } from '../types';
 import { blockLeft, clock, dayText, dur, heading, lastDays, minutesLeft, MAX_PRIORITY, newEvent, pickUp, startOfDay, toField } from '../logic';
+import { daysTo } from '../repeat';
 import { has, tagsOf } from '../tags';
 import { Bars, Days } from '../Charts';
 import { Header } from '../Header';
@@ -72,10 +73,10 @@ export function NowScreen({ v, now, a, go, cal, openBell, tags, openTag }: Scree
           <div className="list">
             {v.ahead.map((e) => {
               const past = e.at <= now, day = startOfDay(e.at) === startOfDay(now);
-              const show = () => { const task = open.find((t) => t.id === e.id); if (task) a.setForm({ task }); else setPlan(v.meetings.find((x) => x.id === e.id) ?? null); };
+              const show = () => { const task = open.find((t) => t.id === e.id); const again = v.repeats.find((r) => r.id === e.id); if (task) a.setForm({ task }); else if (again) a.setRemind({ item: again }); else setPlan(v.meetings.find((x) => x.id === e.id) ?? null); };
               return (
                 <div className="card line" key={e.id}>
-                  <button className="title grow when" onClick={show}><time className={e.due ? 'warn' : ''}>{past && !day ? 'Overdue' : clock(e.at)}</time><span>{e.title}{e.due && <small className="warn">{past ? 'Deadline passed' : 'Deadline'}</small>}{!day && !past && <small>{dayText(e.at, now)}</small>}</span></button>
+                  <button className="title grow when" onClick={show}><time className={e.due ? 'warn' : ''}>{past && !day ? 'Overdue' : !day && e.due ? `${daysTo(e.at, now)} day${daysTo(e.at, now) > 1 ? 's' : ''}` : clock(e.at)}</time><span>{e.title}{e.due && <small className="warn">{v.calling.some((r) => r.id === e.id) ? 'Reminder' : past ? 'Deadline passed' : 'Deadline'}</small>}{!day && !past && <small>{dayText(e.at, now)}</small>}</span></button>
                   {day && !past && <small>{dur(Math.max(1, Math.round((e.at - now) / 60_000)))}</small>}
                 </div>
               );
