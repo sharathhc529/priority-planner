@@ -196,13 +196,9 @@ input[type=checkbox]{width:20px;height:20px;min-height:0;padding:0;margin:0;acce
 .clock .row{width:100%;margin:0}
 @media(prefers-reduced-motion:reduce){.row-wrap{transition:none!important}}
 
-.run{background:var(--deep);color:var(--bg);border-radius:18px;padding:22px 20px 20px}
+.run{position:relative;overflow:hidden;--sky:color-mix(in srgb,#3F7F6A var(--day,50%),#173A35);background:var(--deep);background:linear-gradient(color-mix(in srgb,#8A4B2C var(--dusk,0%),var(--sky)) -30%,color-mix(in srgb,#5C5330 var(--dusk,0%),#24503C) 62%,#1E3D2C 62%);color:var(--bg);border-radius:18px;padding:22px 20px 20px}
 .state{font-size:13px;font-weight:600;color:var(--mint);margin-bottom:7px}
 .run h2{font-size:18px}
-.time{display:flex;align-items:baseline;gap:9px;margin-top:18px}
-.time b{font:700 52px/1 var(--display);letter-spacing:-1.5px;font-variant-numeric:tabular-nums}
-.time span{color:var(--mint);font-size:13px}
-.bar{height:5px;border-radius:3px;background:#44684F;margin-top:16px;overflow:hidden}.bar i{display:block;height:100%;background:var(--mint)}
 .pale{background:var(--bg);border-color:var(--bg);color:var(--ink)}
 .line-btn{background:none;border:1.5px solid #5E7F69;color:var(--bg)}
 .run .plus{flex:none;min-width:54px;padding:0 8px;font-variant-numeric:tabular-nums}
@@ -272,3 +268,11 @@ nav .more{position:relative}.moregrid em{font:600 12px/20px Inter,sans-serif;mar
 @media(prefers-reduced-motion:reduce){.trail .live{animation:none}}
 .upnext .btn{white-space:nowrap}
 h1 .tabicon{vertical-align:-4px;margin-right:9px}nav a .tabicon,nav .more .tabicon{margin-bottom:1px}
+.run>*{position:relative}.run .state{color:#CFE3D6}
+.scene{position:relative;max-width:420px;margin:2px auto 0}.garden{display:block;width:100%;overflow:visible}.scene .time{position:absolute;inset:26% 0 auto;text-align:center;pointer-events:none}.scene .time span{display:block;font-size:13px;color:#E4EFE7}.scene .time b{font:700 50px/1.05 var(--display);letter-spacing:-1.5px;font-variant-numeric:tabular-nums}
+.sun{transition:transform 1s linear}.sway{animation:sway 4s ease-in-out infinite;transform-origin:0 0}@keyframes sway{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
+.petal{animation:fall 4.5s linear infinite both}@keyframes fall{0%{transform:none;opacity:0}12%{opacity:1}85%{opacity:1}100%{transform:translate(18px,176px) rotate(40deg);opacity:0}}
+.soil{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:#CFE3D6;font-variant-numeric:tabular-nums;margin-top:2px}
+@media(prefers-reduced-motion:reduce){.sun{transition:none}.sway,.petal{animation:none}.petal{display:none}}
+.scene .time{inset:20% 0 auto}
+@media(max-width:360px){.scene .time b{font-size:36px}.run .plus{min-width:46px;padding:0}.run .pale{padding:0 8px}.run .pale .icon{display:none}}

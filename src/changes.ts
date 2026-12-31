@@ -1,5 +1,6 @@
 /** Newest first. Add an entry whenever the version in package.json changes. */
 export const CHANGES: [string, string[]][] = [
+  ['3.7.0', ['The timer is now a garden: the sun crosses the sky as you work, and every 15 minutes grows a flower']],
   ['3.6.0', ['New To Do tab: your next 24 hours, split into slots you choose', 'Plan my day finds a free time for each task', 'Style titles with bold, italic, strikethrough and code', 'Stored is now called Parked, and every tab has its own coloured icon']],
   ['3.5.1', ['A calendar link that fails is tried again less often']],
   ['3.5.0', ['Add a Google, Outlook or iCloud calendar by pasting its link, with no sign-in']],
