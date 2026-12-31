@@ -1,3 +1,4 @@
+import { plain } from './Rich';
 import { useEffect, useRef, useState } from 'react';
 import type { Item } from './types';
 import { clock, isEvent, isRepeat, startOfDay } from './logic';
@@ -12,34 +13,37 @@ export function alertsFor(items: Item[], now = Date.now()): Alert[] {
   const out: Alert[] = [];
   for (const i of items) {
     if (i.deletedAt || i.type === 'slots') continue;
+    const name = plain(i.title);
     if (isEvent(i) && i.allDay) {
       const eight = new Date(i.at).setHours(8, 0, 0, 0), eve = new Date(eight).setDate(new Date(eight).getDate() - 1);
-      if ((i.warn ?? 0) >= 1440 && eve > i.updatedAt) out.push({ key: `early:${i.id}:${i.at}`, at: eve, until: i.at, title: 'Tomorrow', body: i.title });
-      if (eight > i.updatedAt) out.push({ key: `now:${i.id}:${i.at}`, at: eight, until: i.end ?? eight + 57_600_000, title: 'Today', body: i.title });
+      if ((i.warn ?? 0) >= 1440 && eve > i.updatedAt) out.push({ key: `early:${i.id}:${i.at}`, at: eve, until: i.at, title: 'Tomorrow', body: name });
+      if (eight > i.updatedAt) out.push({ key: `now:${i.id}:${i.at}`, at: eight, until: i.end ?? eight + 57_600_000, title: 'Today', body: name });
       continue;
     }
     if (isRepeat(i)) {
       if (i.doneAt) continue;
       const early = warnAt(i), before = new Date(i.next); before.setDate(before.getDate() - 1);
       const eve = before.getTime(), body = `${i.amount ? `${i.amount}, ` : ''}due ${longDate(i.next)}`;
-      if (i.before > 1 && early > i.updatedAt) out.push({ key: `rep:${i.id}:${i.next}:early`, at: early, until: eve, title: `${i.title} in ${i.before} days`, body });
-      if (i.before > 0 && eve > i.updatedAt) out.push({ key: `rep:${i.id}:${i.next}:eve`, at: eve, until: i.next, title: `${i.title} tomorrow`, body });
+      if (i.before > 1 && early > i.updatedAt) out.push({ key: `rep:${i.id}:${i.next}:early`, at: early, until: eve, title: `${name} in ${i.before} days`, body });
+      if (i.before > 0 && eve > i.updatedAt) out.push({ key: `rep:${i.id}:${i.next}:eve`, at: eve, until: i.next, title: `${name} tomorrow`, body });
       // On the day, then once a day until it is marked done.
       const today = i.next + Math.max(0, daysTo(now, i.next)) * 86_400_000;
-      out.push({ key: `rep:${i.id}:${i.next}:${startOfDay(today)}`, at: today, until: today + 86_400_000, title: today === i.next ? `${i.title} is due today` : `${i.title} is overdue`, body });
+      out.push({ key: `rep:${i.id}:${i.next}:${startOfDay(today)}`, at: today, until: today + 86_400_000, title: today === i.next ? `${name} is due today` : `${name} is overdue`, body });
       continue;
     }
     const meeting = isEvent(i);
     if (!meeting) {
       if (i.status === 'done') continue;
-      if (i.run && i.run.held == null) out.push({ key: `run:${i.id}:${i.run.startedAt}:${i.run.minutes}`, at: i.run.startedAt + i.run.minutes * MIN, title: 'Block finished', body: i.title });
+      if (i.run && i.run.held == null) out.push({ key: `run:${i.id}:${i.run.startedAt}:${i.run.minutes}`, at: i.run.startedAt + i.run.minutes * MIN, title: 'Block finished', body: name });
     }
+    // The time chosen in To Do. Nothing is said twice when that is also the deadline.
+    if (!meeting && i.at && i.at !== i.due && i.at > i.updatedAt && !(i.run && i.run.held == null)) out.push({ key: `plan:${i.id}:${i.at}`, at: i.at, until: i.at + 30 * MIN, title: 'Time to start', body: name });
     const at = meeting ? i.at : i.due;
     if (!at) continue;
     const lead = meeting ? i.warn ?? 10 : 30, early = at - lead * MIN;
     // Skipped when it was set with less time than that to go.
-    if (lead > 0 && early > i.updatedAt) out.push({ key: `early:${i.id}:${at}`, at: early, title: `${meeting ? 'Starts' : 'Due'} in ${lead >= 1440 ? '1 day' : lead === 60 ? '1 hour' : `${lead} min`}`, body: `${i.title}, ${clock(at)}${meeting && i.place ? `, ${i.place}` : ''}` });
-    if (lead >= 0) out.push({ key: `now:${i.id}:${at}`, at, title: meeting ? 'Starting now' : 'Due now', body: i.title });
+    if (lead > 0 && early > i.updatedAt) out.push({ key: `early:${i.id}:${at}`, at: early, title: `${meeting ? 'Starts' : 'Due'} in ${lead >= 1440 ? '1 day' : lead === 60 ? '1 hour' : `${lead} min`}`, body: `${name}, ${clock(at)}${meeting && i.place ? `, ${i.place}` : ''}` });
+    if (lead >= 0) out.push({ key: `now:${i.id}:${at}`, at, title: meeting ? 'Starting now' : 'Due now', body: name });
   }
   return out;
 }

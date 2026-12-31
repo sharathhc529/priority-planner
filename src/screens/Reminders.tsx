@@ -1,3 +1,4 @@
+import { plain, Rich } from '../Rich';
 import { useState } from 'react';
 import type { ScreenProps } from '../App';
 import type { Repeat } from '../types';
@@ -33,7 +34,7 @@ function Wheel({ list, now, on, pick }: { list: Repeat[]; now: number; on: numbe
         })}
         <line x1={ux} y1={uy} x2={tx} y2={ty} className="today" />
       </svg>
-      <div className="hub">{next ? <><small>Next</small><b>{next.title}</b><span className={daysTo(next.next, now) <= 0 ? 'warn' : ''}>{inDays(next.next, now)}</span></> : <><b>All clear</b><small>Add your first one</small></>}</div>
+      <div className="hub">{next ? <><small>Next</small><b><Rich text={next.title} /></b><span className={daysTo(next.next, now) <= 0 ? 'warn' : ''}>{inDays(next.next, now)}</span></> : <><b>All clear</b><small>Add your first one</small></>}</div>
     </div>
   );
 }
@@ -49,10 +50,10 @@ export function RemindersScreen({ v, now, a, openBell, al }: ScreenProps) {
     return (
       <div className={`card line remind ${hot ? 'hot' : ''}`} key={`${r.id}${at}`}>
         <div className="leaf" aria-hidden="true"><small>{MON[day.getMonth()]}</small><b>{day.getDate()}</b></div>
-        <button className="title grow" onClick={() => a.setRemind({ item: r })}>{r.title}{r.amount && <em>{r.amount}</em>}
+        <button className="title grow" onClick={() => a.setRemind({ item: r })}><Rich text={r.title} />{r.amount && <em>{r.amount}</em>}
           <small className={n <= 0 ? 'warn' : ''}>{inDays(at, now)}{day.getFullYear() !== d.getFullYear() && n > 60 ? `, ${day.getFullYear()}` : ''}</small>
           <small>{says(r)}{r.before > 0 && `, reminds ${r.before} day${r.before > 1 ? 's' : ''} before`}</small>{at === r.next && r.log.length > 0 && <small>Last done {longDate(r.log[r.log.length - 1].at)}</small>}</button>
-        {at === r.next && <button className={`btn small ${hot ? 'green' : ''}`} aria-label={`Done: ${r.title}`} onClick={() => a.finishRepeat(r)}>Done</button>}
+        {at === r.next && <button className={`btn small ${hot ? 'green' : ''}`} aria-label={`Done: ${plain(r.title)}`} onClick={() => a.finishRepeat(r)}>Done</button>}
       </div>
     );
   };
@@ -60,9 +61,9 @@ export function RemindersScreen({ v, now, a, openBell, al }: ScreenProps) {
   const inMonth = month === null ? [] : list.flatMap((r) => between(r, end).filter((t) => (t < startOfDay(now) ? d.getMonth() : new Date(t).getMonth()) === month).map((t) => ({ r, t }))).sort((x, y) => x.t - y.t);
   // Done and deleted together, latest first.
   const log: { at: number; r: Repeat; due?: number; amount?: string | null }[] = [...v.repeatLog, ...v.gone.filter(isRepeat).map((r) => ({ at: r.deletedAt!, r }))].sort((x, y) => y.at - x.at);
-  const left = PRESETS.filter((p) => !list.some((r) => r.title.toLowerCase() === p.title.toLowerCase()));
+  const left = PRESETS.filter((p) => !list.some((r) => plain(r.title).toLowerCase() === p.title.toLowerCase()));
   return <>
-    <Header title="Reminders" sub="Renewals, premiums and bills." settings={openBell} add={() => a.setRemind({})} what="Add a reminder" />
+    <Header icon="remind" title="Reminders" sub="Renewals, premiums and bills." settings={openBell} add={() => a.setRemind({})} what="Add a reminder" />
     <div className="remindgrid">
       <Wheel list={list} now={now} on={month} pick={setMonth} />
       <div className="stack">
@@ -77,13 +78,13 @@ export function RemindersScreen({ v, now, a, openBell, al }: ScreenProps) {
         </>}
         {left.length > 0 && month === null && <section>
           <h3>Quick start</h3>
-          <div className="chips">{left.map((p) => <button key={p.title} onClick={() => a.setRemind({ preset: p })}><Icon name="plus" />{p.title}</button>)}</div>
+          <div className="chips">{left.map((p) => <button key={p.title} onClick={() => a.setRemind({ preset: p })}><Icon name="plus" /><Rich text={p.title} /></button>)}</div>
         </section>}
         {log.length > 0 && month === null && <section>
           <h3>Log <small>{log.length}</small></h3>
           <div className="card log">{(whole ? log : log.slice(0, 5)).map((l) => {
             if (l.due === undefined) return <GoneRow key={l.r.id} i={l.r} a={a} />;
-            const text = <><Icon name="done" /><span><b>{l.r.title}{l.amount && <em>{l.amount}</em>}</b><small>Done {longDate(l.at)}, {clock(l.at)}</small><LogDue at={l.at} due={l.due} /></span></>, key = `${l.r.id}${l.at}`;
+            const text = <><Icon name="done" /><span><b><Rich text={l.r.title} />{l.amount && <em>{l.amount}</em>}</b><small>Done {longDate(l.at)}, {clock(l.at)}</small><LogDue at={l.at} due={l.due} /></span></>, key = `${l.r.id}${l.at}`;
             return l.r.deletedAt ? <div key={key}>{text}</div> : <button key={key} onClick={() => a.setRemind({ item: l.r })}>{text}</button>;
           })}</div>
           {!whole && log.length > 5 && <button className="dashed" onClick={() => setWhole(true)}>Show all {log.length}</button>}

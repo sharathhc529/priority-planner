@@ -1,3 +1,4 @@
+import { plain, Rich } from '../Rich';
 import { useRef, useState, type PointerEvent } from 'react';
 import type { ScreenProps } from '../App';
 import type { Quad, Task } from '../types';
@@ -38,7 +39,7 @@ export function ChartScreen({ v, now, a, openBell }: ScreenProps) {
   const up = (t: Task) => { if (drag?.over && drag.over !== quadOf(t, now)) place(t, drag.over); setDrag(null); };
 
   return <>
-    <Header title="Chart" sub="What matters, and what can't wait." settings={openBell} add={() => a.setForm({})} />
+    <Header icon="chart" title="Chart" sub="What matters, and what can't wait." settings={openBell} add={() => a.setForm({})} />
     <div className="matrix">
       <span className="axis top-l">Urgent</span><span className="axis top-r">Not urgent</span>
       {BOXES.map(([q, name, hint]) => {
@@ -48,8 +49,8 @@ export function ChartScreen({ v, now, a, openBell }: ScreenProps) {
             <h2>{name} <small>{mine.length}</small></h2><p>{hint}</p>
             {mine.map((t) => (
               <div key={t.id} className={`card chip-task ${drag?.id === t.id ? 'lifted' : ''}`} style={drag?.id === t.id ? { transform: `translate(${drag.dx}px,${drag.dy}px)` } : undefined}>
-                <button className="title grow" onClick={() => setOpen(t)}>{t.title}{t.due && <small className={t.due < now ? 'warn' : ''}>{dueText(t.due, now)}</small>}</button>
-                <button className="grip" aria-label={`Drag ${t.title} to another box`} onPointerDown={(e) => down(e, t)} onPointerMove={move} onPointerUp={() => up(t)} onPointerCancel={() => setDrag(null)} onClick={() => setOpen(t)}><Icon name="grip" /></button>
+                <button className="title grow" onClick={() => setOpen(t)}><Rich text={t.title} />{t.due && <small className={t.due < now ? 'warn' : ''}>{dueText(t.due, now)}</small>}</button>
+                <button className="grip" aria-label={`Drag ${plain(t.title)} to another box`} onPointerDown={(e) => down(e, t)} onPointerMove={move} onPointerUp={() => up(t)} onPointerCancel={() => setDrag(null)} onClick={() => setOpen(t)}><Icon name="grip" /></button>
               </div>
             ))}
             {!mine.length && <p className="empty">Nothing here</p>}
@@ -59,8 +60,8 @@ export function ChartScreen({ v, now, a, openBell }: ScreenProps) {
     </div>
     <p className="note">Tasks place themselves at first: your three priorities count as important, and anything due within two days as urgent. Drag one, or tap it, to decide for yourself.</p>
     {open && (
-      <Sheet label={open.title} close={() => setOpen(null)}>
-        <div className="top"><button className="mini" aria-label="Close" onClick={() => setOpen(null)}><Icon name="close" /></button><b className="grow">{open.title}</b><button className="link" onClick={() => { a.setForm({ task: open }); setOpen(null); }}>Edit</button></div>
+      <Sheet label={plain(open.title)} close={() => setOpen(null)}>
+        <div className="top"><button className="mini" aria-label="Close" onClick={() => setOpen(null)}><Icon name="close" /></button><b className="grow"><Rich text={open.title} /></b><button className="link" onClick={() => { a.setForm({ task: open }); setOpen(null); }}>Edit</button></div>
         <TaskActions t={open} a={a} after={() => setOpen(null)} />
         <div className="lab">Its place on the chart</div>
         {BOXES.map(([q, name, hint]) => (

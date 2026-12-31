@@ -1,3 +1,4 @@
+import { TitleBox } from '../Rich';
 import { useState, type MouseEvent } from 'react';
 import type { Actions } from '../App';
 import type { FixedEvent } from '../types';
@@ -51,7 +52,7 @@ export function EventSheet({ was, title: given, day: on, at: begin, end: finish,
       <form className="form" onSubmit={(e) => { e.preventDefault(); save(); }}>
         <div className="top"><button type="button" className="mini" aria-label="Close" onClick={leave}><Icon name="close" /></button><b>{was ? (was.from ? 'Appointment' : 'Event') : 'Add'}</b></div>
         {!was && <KindTabs on="event" title={title} a={a} />}
-        <input className="big" aria-label="Title" placeholder="Add title" value={title} maxLength={200} autoFocus={!was} onChange={(e) => setTitle(e.target.value)} />
+        <TitleBox label="Title" placeholder="Add title" value={title} max={200} autoFocus={!was} onChange={setTitle} />
         <div className="rows">
           <div><Icon name="now" /><div className="cell">
             <input type="date" aria-label="Day" value={day} onChange={(e) => setDay(e.target.value)} onClick={pickDate} />

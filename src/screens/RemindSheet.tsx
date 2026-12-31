@@ -1,3 +1,4 @@
+import { Rich, TitleBox } from '../Rich';
 import { useState } from 'react';
 import type { Actions } from '../App';
 import type { Alerts } from '../alerts';
@@ -71,8 +72,8 @@ export function RemindSheet({ item, title: given, preset, a, cal, al, now }: { t
       <form className="form" onSubmit={(e) => { e.preventDefault(); submit(); }}>
         <div className="top"><button type="button" className="mini" aria-label="Close" onClick={leave}><Icon name="close" /></button><b>{item ? 'Reminder' : 'Add'}</b></div>
         {!item && <KindTabs on="remind" title={title} a={a} />}
-        <input id="r-title" className="big" aria-label="Title" value={title} maxLength={120} autoFocus={!item && !preset} placeholder="LIC 15 Jan yearly 10 days before" onChange={(e) => setTitle(e.target.value)} />
-        {useful && <button type="button" className="fill" onClick={fill}><span>Fill in for me: <b>{useful.title}</b>{useful.day && `, ${longDate(useful.day)}`}{useful.every && `, ${useful.every === 'once' ? 'just once' : `every ${EVERY.find(([k]) => k === useful.every)![1].toLowerCase()}`}`}{useful.before !== undefined && `, ${useful.before} days before`}</span></button>}
+        <TitleBox id="r-title" label="Title" value={title} max={120} autoFocus={!item && !preset} placeholder="LIC 15 Jan yearly 10 days before" onChange={setTitle} />
+        {useful && <button type="button" className="fill" onClick={fill}><span>Fill in for me: <b><Rich text={useful.title} /></b>{useful.day && `, ${longDate(useful.day)}`}{useful.every && `, ${useful.every === 'once' ? 'just once' : `every ${EVERY.find(([k]) => k === useful.every)![1].toLowerCase()}`}`}{useful.before !== undefined && `, ${useful.before} days before`}</span></button>}
         <div className="rows">
           <label><Icon name="calendar" /><span className="cell"><small>Next due</small><input id="r-day" type="date" value={day} onChange={(e) => setDay(e.target.value)} onClick={pickDate} /></span></label>
           <div><Icon name="repeat" /><span className="cell"><small>Repeats</small><select id="r-every" aria-label="Repeats" value={every} onChange={(e) => setEvery(e.target.value as Every)}>{EVERY.map(([k, name]) => <option key={k} value={k}>{k === 'once' ? name : `Every ${name.toLowerCase()}`}</option>)}</select>
@@ -110,7 +111,7 @@ export function NextSheet({ r, a, now }: { r: Repeat; a: Actions; now: number })
   return (
     <Sheet label="When is the next one?" close={close}>
       <div className="top"><button className="mini" aria-label="Close" onClick={close}><Icon name="close" /></button><b>When is the next one?</b></div>
-      <p>{r.title} was {late < 0 ? 'due' : 'planned for'} {longDate(r.next)}, and you did it today.</p>
+      <p><Rich text={r.title} /> was {late < 0 ? 'due' : 'planned for'} {longDate(r.next)}, and you did it today.</p>
       <label className="pick"><input type="radio" name="n" checked={pick === 'plan'} onChange={() => setPick('plan')} /><span><b>Keep the plan: {longDate(planned)}</b><small>{says(r)}. Suits premiums and bills.</small></span></label>
       <label className="pick"><input type="radio" name="n" checked={pick === 'today'} onChange={() => setPick('today')} /><span><b>Count from today: {longDate(counted)}</b><small>Suits a certificate that runs from the day you got it.</small></span></label>
       <label className="pick"><input type="radio" name="n" checked={pick === 'other'} onChange={() => setPick('other')} /><span><b>Another date</b><small>Such as the one printed on the new policy.</small></span></label>

@@ -7,10 +7,14 @@ import { useCalendar, type Calendar } from './calendar';
 import { isSample } from './sample';
 import { sampleBusy } from './sampleBusy';
 import { Icon } from './Icon';
+import { TabIcon } from './TabIcon';
 import { NowScreen } from './screens/Now';
 import { PriorityScreen } from './screens/Priority';
 import { TagsScreen } from './screens/Tags';
 import { allTags, forgetTag, has, rememberTag, renameKept, tagsOf, without, withTag } from './tags';
+import { TodoScreen } from './screens/Todo';
+import { clock, startOfDay } from './logic';
+import { plain } from './Rich';
 import { StoredScreen } from './screens/Stored';
 import { ChartScreen } from './screens/Chart';
 import { NewsScreen } from './screens/News';
@@ -36,19 +40,19 @@ import { AlertSheet } from './screens/AlertSheet';
 import type { DriveStore } from './screens/DriveCard';
 import { DataSheet } from './screens/DataSheet';
 
-const TABS = [['now', 'Now'], ['priority', 'Priority'], ['stored', 'Stored'], ['remind', 'Reminders'], ['calendar', 'Calendar'], ['tags', 'Tags'], ['done', 'Done'], ['chart', 'Chart'], ['news', 'News']] as const;
+const TABS = [['now', 'Now'], ['todo', 'To Do'], ['priority', 'Priority'], ['stored', 'Parked'], ['remind', 'Reminders'], ['calendar', 'Calendar'], ['tags', 'Tags'], ['done', 'Done'], ['chart', 'Chart'], ['news', 'News']] as const;
 /** On a phone, the rest sit under More. */
 const BAR = 4;
 export type Tab = (typeof TABS)[number][0];
 export type Actions = ReturnType<typeof useActions>;
-type Form = { title?: string; task?: Task; dest?: 'priority' | 'stored'; tags?: string[] } | null;
+type Form = { title?: string; task?: Task; dest?: 'priority' | 'stored'; tags?: string[]; at?: number } | null;
 
 const NONE: Item[] = [];
 const QUIET = 'now.noSparks';
 export const sparksOn = () => { try { return localStorage.getItem(QUIET) !== '1'; } catch { return true; } };
 export const setSparks = (on: boolean) => { try { if (on) localStorage.removeItem(QUIET); else localStorage.setItem(QUIET, '1'); } catch { /* stays as it is */ } };
 
-const readTab = (): Tab => TABS.find(([t]) => `#${t}` === location.hash)?.[0] ?? (location.hash === '#doing' ? 'priority' : 'now');
+const readTab = (): Tab => TABS.find(([t]) => `#${t}` === location.hash)?.[0] ?? (location.hash === '#doing' ? 'priority' : location.hash === '#parked' ? 'stored' : 'now');
 
 function useActions(items: Item[], store: Store, go: (t: Tab) => void) {
   const [form, setForm] = useState<Form>(null);
@@ -82,10 +86,10 @@ function useActions(items: Item[], store: Store, go: (t: Tab) => void) {
     const now = Date.now(), others = top.filter((x) => isRunning(x) && x.id !== t.id && x.id !== out?.id);
     put(...(out ? [out] : []), ...others.map((x) => pauseRun(x, now)),
       // A paused block carries on from where it stopped.
-      { ...t, status: 'priority', doneAt: null, pos: t.status === 'priority' ? t.pos : null, run: t.run?.held != null ? { ...t.run, startedAt: now - t.run.held, held: null } : { startedAt: now, minutes: BLOCK } });
-    if (others.length) setToast({ text: `“${others[0].title}” paused` });
+      { ...t, status: 'priority', doneAt: null, at: t.at && t.at < now ? now : t.at, pos: t.status === 'priority' ? t.pos : null, run: t.run?.held != null ? { ...t.run, startedAt: now - t.run.held, held: null } : { startedAt: now, minutes: BLOCK } });
+    if (others.length) setToast({ text: `“${plain(others[0].title)}” paused` });
     // Now shows the timer too, so there's no need to leave it.
-    if (readTab() !== 'now') go('priority');
+    if (!['now', 'todo'].includes(readTab())) go('priority');
   };
 
   return {
@@ -98,18 +102,18 @@ function useActions(items: Item[], store: Store, go: (t: Tab) => void) {
       if (t.status === 'priority' && full(t)) return setAsking({ t });
       put(t);
       if (was) setToast({ text: 'Saved', undo: [was] });
-      else if (!sparksOn()) setToast({ text: t.status === 'priority' ? 'Added to Priority' : 'Added to Stored' });
+      else if (!sparksOn()) setToast({ text: t.status === 'priority' ? 'Added to Priority' : 'Added to Parked' });
     },
     swap(t: Task, out: Task, thenStart?: boolean) {
       const was = items.find((i) => i.id === t.id);
       setAsking(null);
       if (thenStart) begin(t, { ...stopRun(out, Date.now()), status: 'stored', pos: null });
       else put({ ...stopRun(out, Date.now()), status: 'stored', pos: null }, t);
-      setToast({ text: `“${out.title}” moved to Stored`, undo: [was ?? { ...t, status: 'stored' }, out] });
+      setToast({ text: `“${plain(out.title)}” moved to Parked`, undo: [was ?? { ...t, status: 'stored' }, out] });
     },
-    /** Into Priority from Stored or Done. */
+    /** Into Priority from Parked or Done. */
     toPriority(t: Task) {
-      const next: Task = { ...t, status: 'priority', doneAt: null, pos: t.status === 'priority' ? t.pos : null };
+      const next: Task = { ...t, status: 'priority', doneAt: null, at: t.status === 'done' ? null : t.at, pos: t.status === 'priority' ? t.pos : null };
       if (full(t)) return setAsking({ t: next });
       change('Moved to Priority', t, next);
     },
@@ -119,15 +123,22 @@ function useActions(items: Item[], store: Store, go: (t: Tab) => void) {
       if (t) store.put([{ ...t, pos: between(before, after) }]);
     },
     setQuad(t: Task, quad: Quad) { store.put([{ ...t, quad }]); },
-    /** Three is enough. A new task is kept in Stored, and one that was already somewhere stays there. */
+    /** Three is enough. A new task is kept in Parked, and one that was already somewhere stays there. */
     keepThree(t: Task) {
       const was = items.find((i) => i.id === t.id);
       setAsking(null);
       if (was && isTask(was)) return put({ ...t, status: was.status, doneAt: was.doneAt, pos: was.pos, run: was.run });
       put({ ...t, status: 'stored', pos: null });
-      setToast({ text: 'Added to Stored' });
+      setToast({ text: 'Added to Parked' });
     },
     show: go,
+    /** Gives a task its time in To Do, or takes it away. */
+    setAt(t: Task, at: number | null) { change(at ? `Planned for ${clock(at)}${startOfDay(at) > startOfDay(Date.now()) ? ' tomorrow' : ''}` : 'Taken off To Do', t, { ...t, at }); },
+    planMany(list: { t: Task; at: number }[], asked: number) {
+      if (!list.length) return setToast({ text: 'No free time in the next 24 hours' });
+      put(...list.map(({ t, at }) => ({ ...t, at })));
+      setToast({ text: `${list.length} planned${asked > list.length ? `, no room for ${asked - list.length}` : ''}`, undo: list.map((x) => x.t) });
+    },
     /** Swaps one kind of new item for another, keeping what was typed. */
     make(kind: Make, title: string) {
       setForm(kind === 'task' ? { title, dest: top.length < MAX_PRIORITY ? 'priority' : 'stored' } : null);
@@ -163,7 +174,7 @@ function useActions(items: Item[], store: Store, go: (t: Tab) => void) {
       put(...mine.map((t) => ({ ...t, tags: without(tagsOf(t), tag) })));
       setToast({ text: `“${tag}” deleted`, undo: mine });
     },
-    toStored(t: Task) { change('Moved to Stored', t, { ...stopRun(t, Date.now()), status: 'stored', pos: null }); },
+    toStored(t: Task) { change('Moved to Parked', t, { ...stopRun(t, Date.now()), status: 'stored', pos: null }); },
     done(t: Task) { change('Done', t, { ...stopRun(t, Date.now()), status: 'done', doneAt: Date.now() }); },
     remove(i: Item) { change('Deleted', i, { ...(isTask(i) ? stopRun(i, Date.now()) : i), deletedAt: Date.now() }); },
     /** Bulk delete. Undo brings back exactly these. */
@@ -175,8 +186,8 @@ function useActions(items: Item[], store: Store, go: (t: Tab) => void) {
       if (!isTask(i)) { put({ ...i, deletedAt: null }); return setToast({ text: 'Brought back' }); }
       // A finished task that was deleted goes back to Done, not onto the to-do list.
       if (i.deletedAt && i.status === 'done') { put({ ...i, deletedAt: null }); return setToast({ text: 'Back in Done' }); }
-      put({ ...i, deletedAt: null, doneAt: null, status: 'stored', pos: null });
-      setToast({ text: 'Back in Stored' });
+      put({ ...i, deletedAt: null, doneAt: null, at: null, status: 'stored', pos: null });
+      setToast({ text: 'Back in Parked' });
     },
     undo() {
       if (!toast?.undo) return;
@@ -249,9 +260,9 @@ export function App({ store, name, onLeave, demo, askCalendar, askLook, drive, o
       <nav aria-label="Sections">
         <div className="brand">Priority Planner</div>
         {TABS.map(([id, label], n) => (
-          <a key={id} className={n < BAR ? '' : 'extra'} href={`#${id}`} aria-current={tab === id ? 'page' : undefined}><Icon name={id} /><span>{label}</span>{id === 'remind' && v.calling.length > 0 && <em aria-label={`${v.calling.length} need you`}>{v.calling.length}</em>}</a>
+          <a key={id} className={n < BAR ? '' : 'extra'} href={`#${id}`} aria-current={tab === id ? 'page' : undefined}><TabIcon name={id} /><span>{label}</span>{id === 'remind' && v.calling.length > 0 && <em aria-label={`${v.calling.length} need you`}>{v.calling.length}</em>}</a>
         ))}
-        <button className="more" aria-current={TABS.findIndex(([t]) => t === tab) >= BAR ? 'page' : undefined} aria-label="More tabs" onClick={() => setMore(true)}><Icon name={TABS.findIndex(([t]) => t === tab) >= BAR ? tab : 'more'} /><span>{TABS.findIndex(([t]) => t === tab) >= BAR ? TABS.find(([t]) => t === tab)![1] : 'More'}</span></button>
+        <button className="more" aria-current={TABS.findIndex(([t]) => t === tab) >= BAR ? 'page' : undefined} aria-label="More tabs" onClick={() => setMore(true)}><TabIcon name={TABS.findIndex(([t]) => t === tab) >= BAR ? tab : 'more'} /><span>{TABS.findIndex(([t]) => t === tab) >= BAR ? TABS.find(([t]) => t === tab)![1] : 'More'}</span>{v.calling.length > 0 && tab !== 'remind' && <em aria-label={`${v.calling.length} reminders need you`}>{v.calling.length}</em>}</button>
         <button className="account" onClick={() => setBell(true)}>
           <Icon name="gear" /><span><b>Settings</b>
           <small>{up.next ? `Version ${up.next.version} is ready` : store.mode === 'drive' && sync && sync.state !== 'saved' ? (sync.state === 'saving' ? 'Saving to your Google Drive' : 'Waiting to sync') : name ?? (onSignIn ? 'Guest, not signed in' : 'This device only')}</small></span>
@@ -266,6 +277,7 @@ export function App({ store, name, onLeave, demo, askCalendar, askLook, drive, o
         {(cal.error || (cal.waiting > 0 && !cal.ready())) && <div className="note demo"><span className={cal.error ? 'warn' : ''}>{cal.error || `${cal.waiting} change${cal.waiting > 1 ? 's' : ''} waiting for Google Calendar.`}</span><button className="link" onClick={cal.connect}>{cal.error ? 'Try again' : 'Update'}</button></div>}
         {demo && samples.length > 0 && <div className="note demo"><span>Sample tasks, to try it out.</span><button className="link" onClick={clearSample}>Clear them</button></div>}
         {tab === 'now' && <NowScreen {...p} />}
+        {tab === 'todo' && <TodoScreen {...p} google={google} />}
         {tab === 'priority' && <PriorityScreen {...p} />}
         {tab === 'remind' && <RemindersScreen {...p} />}
         {tab === 'calendar' && <CalendarScreen {...p} google={google} />}
@@ -281,7 +293,7 @@ export function App({ store, name, onLeave, demo, askCalendar, askLook, drive, o
       {a.plan && <EventSheet key={a.plan.was?.id ?? 'new'} {...a.plan} a={a} cal={cal} now={now} />}
       {a.remind && <RemindSheet key={a.remind.item?.id ?? 'new'} {...a.remind} a={a} cal={cal} al={al} now={now} />}
       {a.nexting && <NextSheet r={a.nexting} a={a} now={now} />}
-      {more && <MoreSheet tabs={TABS.slice(BAR)} tab={tab} go={go} close={() => setMore(false)} />}
+      {more && <MoreSheet calling={v.calling.length} tabs={TABS.slice(BAR)} tab={tab} go={go} close={() => setMore(false)} />}
       {a.asking && <CapSheet task={a.asking.t} start={a.asking.start} old={items.some((i) => i.id === a.asking!.t.id)} v={v} now={now} a={a} />}
       {about && <AboutSheet up={up} close={() => setAbout(false)} feedback={canSendFeedback && !demo ? () => { setAbout(false); setTalk(true); } : undefined} />}
       {talk && <FeedbackSheet close={() => setTalk(false)} name={name} email={email} />}

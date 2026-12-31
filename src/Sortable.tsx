@@ -1,3 +1,4 @@
+import { plain } from './Rich';
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { Icon } from './Icon';
 
@@ -72,7 +73,7 @@ export function Sortable<T extends Row>({ items, onMove, render }: { items: T[];
           else if (i < drag.from && i >= drag.to) shift = drag.size;
         }
         const handle = (
-          <button type="button" className="grip" aria-label={`Move ${r.title}. Drag, or use the up and down arrow keys.`} onPointerDown={(e) => down(e, r.id, i)}
+          <button type="button" className="grip" aria-label={`Move ${plain(r.title)}. Drag, or use the up and down arrow keys.`} onPointerDown={(e) => down(e, r.id, i)}
             onPointerMove={(e) => { if (live.current) { live.current.y = e.clientY; follow(); } }} onPointerUp={() => end(true)} onPointerCancel={() => end(false)} onKeyDown={(e) => key(e, r.id, i)}><Icon name="grip" /></button>
         );
         return <div key={r.id} className={`row-wrap ${drag?.id === r.id ? 'held' : ''}`} style={shift ? { transform: `translateY(${shift}px)` } : undefined}>{render(r, handle)}</div>;

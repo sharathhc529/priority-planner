@@ -1,3 +1,4 @@
+import { plain, Rich } from '../Rich';
 import { useState } from 'react';
 import type { ScreenProps } from '../App';
 import { blockLeft, clock, dayText, dur, heading, lastDays, minutesLeft, MAX_PRIORITY, pickUp, startOfDay } from '../logic';
@@ -19,13 +20,13 @@ export function NowScreen({ v, now, a, go, openBell, tags, openTag }: ScreenProp
   const gap = v.events[0] ? Math.max(1, Math.floor((v.events[0].at - now) / 60_000)) : null;
   const open = [...v.priority, ...v.stored], waiting = v.priority.length - v.inProgress;
   const late = open.filter((t) => t.due && t.due <= now).length, today = open.filter((t) => t.due && t.due > now && startOfDay(t.due) === startOfDay(now)).length;
-  const parts = [{ name: 'In progress', n: v.inProgress, to: 'priority' }, { name: 'Priority', n: waiting, to: 'priority' }, { name: 'Stored', n: v.stored.length, to: 'stored' }] as const;
+  const parts = [{ name: 'In progress', n: v.inProgress, to: 'priority' }, { name: 'Priority', n: waiting, to: 'priority' }, { name: 'Parked', n: v.stored.length, to: 'stored' }] as const;
   const week = lastDays(v.done.map((t) => t.doneAt ?? t.updatedAt), 7, now), weekDone = week.reduce((n, d) => n + d.n, 0);
   const byTag = [...tags.map((tag) => ({ key: tag, name: <><Dot tag={tag} />{tag}</>, n: open.filter((t) => has(t, tag)).length, open: () => openTag(tag) })).filter((r) => r.n).sort((x, y) => y.n - x.n).slice(0, 6),
     { key: '', name: 'No tag', n: open.filter((t) => !tagsOf(t).length).length, open: () => openTag(null) }].filter((r) => r.n);
 
   return <>
-    <Header title="Now" sub={heading(now)} settings={openBell} add={() => a.setForm({ dest: v.priority.length < MAX_PRIORITY ? 'priority' : 'stored' })} />
+    <Header icon="now" title="Now" sub={heading(now)} settings={openBell} add={() => a.setForm({ dest: v.priority.length < MAX_PRIORITY ? 'priority' : 'stored' })} />
 
     {open.length > 0 && <section className="card panel stand">
       <h3><span><b className="big-n">{open.length}</b> open task{open.length > 1 && 's'}</span>{(late > 0 || today > 0) && <span className="warn">{[late && `${late} overdue`, today && `${today} due today`].filter(Boolean).join(', ')}</span>}</h3>
@@ -38,9 +39,9 @@ export function NowScreen({ v, now, a, go, openBell, tags, openTag }: ScreenProp
         {v.running ? <Running t={v.running} now={now} a={a} /> : first ? (
           <section className="card hero">
             <div className={`tag ${first.late ? 'warn' : ''}`}><i />Do this next: {first.why.charAt(0).toLowerCase() + first.why.slice(1)}</div>
-            <button className="open" onClick={() => a.setForm({ task: first.t })}><h2>{first.t.title}</h2></button>
+            <button className="open" onClick={() => a.setForm({ task: first.t })}><h2><Rich text={first.t.title} /></h2></button>
             <TagLine t={first.t} />
-            <p>Needs about {dur(minutesLeft(first.t))}.{gap !== null && ` You have ${dur(gap)} until ${v.events[0].title}.`}</p>
+            <p>Needs about {dur(minutesLeft(first.t))}.{gap !== null && ` You have ${dur(gap)} until ${plain(v.events[0].title)}.`}</p>
             <div className="row">
               <button className="btn grow green" onClick={() => a.start(first.t)}><Icon name="play" />{first.t.run ? `Resume, ${Math.ceil(blockLeft(first.t, now) / 60_000)}m left` : 'Start 15 min'}</button>
               <button className="btn" onClick={() => a.done(first.t)}><Icon name="done" />Done</button>
@@ -68,7 +69,7 @@ export function NowScreen({ v, now, a, go, openBell, tags, openTag }: ScreenProp
               const show = () => { const task = open.find((t) => t.id === e.id); const again = v.repeats.find((r) => r.id === e.id); if (task) a.setForm({ task }); else if (again) a.setRemind({ item: again }); else { const was = v.meetings.find((x) => x.id === e.id); if (was) a.setPlan({ was }); } };
               return (
                 <div className="card line" key={e.id}>
-                  <button className="title grow when" onClick={show}><time className={e.due ? 'warn' : ''}>{past && !day ? 'Overdue' : !day && e.due ? `${daysTo(e.at, now)} day${daysTo(e.at, now) > 1 ? 's' : ''}` : e.allDay ? 'All day' : clock(e.at)}</time><span>{e.title}{e.due && <small className="warn">{v.calling.some((r) => r.id === e.id) ? 'Reminder' : past ? 'Deadline passed' : 'Deadline'}</small>}{!day && !past && <small>{dayText(e.at, now)}</small>}</span></button>
+                  <button className="title grow when" onClick={show}><time className={e.due ? 'warn' : ''}>{past && !day ? 'Overdue' : !day && e.due ? `${daysTo(e.at, now)} day${daysTo(e.at, now) > 1 ? 's' : ''}` : e.allDay ? 'All day' : clock(e.at)}</time><span><Rich text={e.title} />{e.due && <small className="warn">{v.calling.some((r) => r.id === e.id) ? 'Reminder' : past ? 'Deadline passed' : 'Deadline'}</small>}{!day && !past && <small>{dayText(e.at, now)}</small>}</span></button>
                   {day && past && !e.due && !e.allDay && <small>Now</small>}
                   {day && !past && <small>{dur(Math.max(1, Math.round((e.at - now) / 60_000)))}</small>}
                 </div>

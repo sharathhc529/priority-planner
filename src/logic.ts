@@ -13,7 +13,7 @@ export const isRepeat = (i: Item): i is Repeat => i.type === 'repeat';
 export const isSlots = (i: Item): i is Slots => i.type === 'slots';
 export const isEvent = (i: Item): i is FixedEvent => i.type === 'event';
 
-/** Sort key: where it was dragged to, or oldest first in Priority and newest first in Stored. */
+/** Sort key: where it was dragged to, or oldest first in Priority and newest first in Parked. */
 export const place = (t: Task) => t.pos ?? (t.status === 'priority' ? t.createdAt : -t.updatedAt);
 /** A sort key that falls between two neighbours. */
 export const between = (a: Task | null, b: Task | null) => (a && b ? (place(a) + place(b)) / 2 : a ? place(a) + 60_000 : b ? place(b) - 60_000 : 0);
@@ -62,7 +62,7 @@ export function pickUp(v: ReturnType<typeof views>, now: number): Pick[] {
   take(idle.filter((t) => minutesLeft(t) <= gap), (t) => (t.due ? dueText(t.due, now) : gap < Infinity ? 'In Priority, fits in your gap' : 'In Priority'));
   take(idle, (t) => (t.due ? dueText(t.due, now) : 'In Priority'));
   take(due.filter((t) => t.due! - now < 3 * 1440 * MIN), (t) => dueText(t.due!, now));
-  take([...v.stored].sort((a, b) => a.updatedAt - b.updatedAt), (t) => { const d = age(t.updatedAt, now); return d === 'parked today' ? 'Stored today' : `Stored for ${d}`; });
+  take([...v.stored].sort((a, b) => a.updatedAt - b.updatedAt), (t) => { const d = age(t.updatedAt, now); return d === 'parked today' ? 'Parked today' : `Parked for ${d}`; });
   return out;
 }
 
@@ -76,7 +76,7 @@ export function views(items: Item[], now: number) {
   const meetings = allEvents.filter((e) => (e.end ?? e.at) > now);
   const events = meetings.filter((e) => e.at > now && !e.allDay && startOfDay(e.at) === today);
   const soon = meetings.filter((e) => startOfDay(e.at) <= today), coming = meetings.filter((e) => startOfDay(e.at) > today).slice(0, 3);
-  // Stored tasks have deadlines too, and must not pass unseen.
+  // Parked tasks have deadlines too, and must not pass unseen.
   const dueSoon = tasks.filter((t) => t.status !== 'done' && t.due && startOfDay(t.due) <= today);
   const repeats = live.filter(isRepeat).filter((r) => !r.doneAt).sort((a, b) => a.next - b.next);
   // On the dashboard once their reminding has begun.
@@ -177,7 +177,7 @@ export function parseBackup(text: string): Item[] {
     if (i.type === 'repeat' && Number.isFinite(i.next) && Number.isFinite(i.first) && ['week', 'month', 'quarter', 'half', 'year', 'once'].includes(i.every) && ['date', 'nth', 'last'].includes(i.rule))
       return { ...newRepeat({ title: i.title, next: i.next }), ...base, ...i, before: Math.max(0, Math.min(365, Number(i.before) || 0)), amount: typeof i.amount === 'string' ? i.amount : null, log: Array.isArray(i.log) ? i.log.filter((l: { at?: unknown; due?: unknown } | null) => Number.isFinite(l?.at) && Number.isFinite(l?.due)) : [] } as Repeat;
     if (i.type !== 'task' || !['priority', 'stored', 'done'].includes(i.status) || typeof i.minutes !== 'number') throw new Error('Not a Now backup');
-    return { ...newTask({ title: i.title }), ...base, ...i, blocks: Array.isArray(i.blocks) ? i.blocks : [], tags: Array.isArray(i.tags) ? i.tags.filter((x: unknown) => typeof x === 'string' && x).map((x: string) => x.slice(0, 24)) : [] } as Task;
+    return { ...newTask({ title: i.title }), ...base, ...i, blocks: Array.isArray(i.blocks) ? i.blocks : [], at: Number.isFinite(i.at) ? i.at : null, tags: Array.isArray(i.tags) ? i.tags.filter((x: unknown) => typeof x === 'string' && x).map((x: string) => x.slice(0, 24)) : [] } as Task;
   });
 }
 /** Restoring only adds or updates: an item that is newer here stays as it is. */
