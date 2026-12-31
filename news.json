@@ -1,0 +1,114 @@
+{
+ "made": 1798708704656,
+ "local": [
+  {
+   "title": "K.R. Puram Police Inspector, three Constables suspended after advocates protest alleged assault on lawyers",
+   "outlet": "The Hindu",
+   "url": "https://www.thehindu.com/news/cities/bangalore/kr-puram-police-inspector-three-constables-suspended-after-advocates-protest-alleged-assault-on-lawyers/article71875305.ece",
+   "at": 1798701480000,
+   "others": 2
+  },
+  {
+   "title": "RTI, Congress activist hacked to death on Bengaluru outskirts; 4 detained",
+   "outlet": "Times of India",
+   "url": "https://timesofindia.indiatimes.com/city/bengaluru/rti-congress-activist-hacked-to-death-on-bengaluru-outskirts-4-detained/articleshow/137176150.cms",
+   "at": 1798645626000,
+   "others": 2
+  },
+  {
+   "title": "Central govt releases Rs 3.2k-cr drought relief funds to Karnataka; deputy chief minister Parameshwara terms assistance inadequate, alleges portion of sanctioned amount adjusted against SDRF allocation",
+   "outlet": "Times of India",
+   "url": "https://timesofindia.indiatimes.com/city/bengaluru/central-govt-releases-rs-3-2k-cr-drought-relief-funds-to-karnataka-deputy-chief-minister-parameshwara-terms-assistance-inadequate-alleges-portion-of-sanctioned-amount-adjusted-against-sdrf-allocation/articleshow/137180797.cms",
+   "at": 1798676400000,
+   "others": 1
+  },
+  {
+   "title": "Karnataka Power Corporation Limited partners with JSW to establish 1,600 MW thermal power plant in Chhattisgarh’s Godhna",
+   "outlet": "The Hindu",
+   "url": "https://www.thehindu.com/news/national/karnataka/karnataka-power-corporation-limited-partners-with-jsw-to-establish-1600-mw-thermal-power-plant-in-chhattisgarhs-godhna/article71873090.ece",
+   "at": 1798658641000,
+   "others": 1
+  },
+  {
+   "title": "Over 100 women join night walk in Bengaluru’s Yelahanka to assess footpaths",
+   "outlet": "The Hindu",
+   "url": "https://www.thehindu.com/news/national/karnataka/over-100-women-join-night-walk-in-bengalurus-yelahankato-assess-footpaths/article71873512.ece",
+   "at": 1798708400000,
+   "others": 0
+  }
+ ],
+ "country": [
+  {
+   "title": "Jammu and Kashmir avalanche LIVE: 28 killed, 63 missing as massive avalanche strikes Gurez area",
+   "outlet": "The Hindu",
+   "url": "https://www.thehindu.com/news/national/jammu-and-kashmir/jammu-kashmir-bandipora-avalanche-weather-today-live-updates-december-31-2026/article71875826.ece",
+   "at": 1798708406000,
+   "others": 3
+  },
+  {
+   "title": "Justice Satish Chandra Sharma: A short walk from the Supreme Court to the Delimitation Commission",
+   "outlet": "The Hindu",
+   "url": "https://www.thehindu.com/news/national/justice-satish-chandra-sharma-a-short-walk-from-the-supreme-court-to-the-delimitation-commission/article71875689.ece",
+   "at": 1798707464000,
+   "others": 2
+  },
+  {
+   "title": "Chilly Countdown, Fog, Traffic Diversions: Delhi's New Year's Eve Guide",
+   "outlet": "NDTV",
+   "url": "https://www.ndtv.com/delhi-news/chilly-countdown-fog-traffic-diversions-delhis-new-years-eve-guide-12534186#publisher=newsstand",
+   "at": 1798706299000,
+   "others": 1
+  },
+  {
+   "title": "BJP's \"Officer At Iftar\" Counter After Constable Suspended Over Hanuman Song",
+   "outlet": "NDTV",
+   "url": "https://www.ndtv.com/india-news/selective-intolerance-bjp-on-mysuru-cops-suspension-over-hanuman-song-12533929#publisher=newsstand",
+   "at": 1798705473000,
+   "others": 1
+  },
+  {
+   "title": "Centre tells Rajya Sabha it has no national data on Mission Vatsalya aid for child sexual offence victims",
+   "outlet": "Hindustan Times",
+   "url": "https://www.hindustantimes.com/india-news/centre-tells-rajya-sabha-it-has-no-national-data-on-mission-vatsalya-aid-for-child-sexual-offence-victims-101798685864724.html",
+   "at": 1798686598000,
+   "others": 1
+  }
+ ],
+ "world": [
+  {
+   "title": "Oil prices spike after reports Trump considering new strikes on Iran",
+   "outlet": "Al Jazeera",
+   "url": "https://www.aljazeera.com/economy/2026/12/31/oil-prices-spike-after-reports-trump-considering-new-strikes-on-iran?traffic_source=rss",
+   "at": 1798706361000,
+   "others": 5
+  },
+  {
+   "title": "Tour Bus Crash in Turkey Kills at Least 23",
+   "outlet": "New York Times",
+   "url": "https://www.nytimes.com/2026/12/31/world/europe/turkey-bus-crash.html",
+   "at": 1798708396000,
+   "others": 3
+  },
+  {
+   "title": "Trump signs bill banning Chinese car sales in U.S. for 15 years",
+   "outlet": "The Hindu",
+   "url": "https://www.thehindu.com/news/international/trump-signs-bill-banning-chinese-car-sales-in-us-for-15-years/article71875976.ece",
+   "at": 1798706596000,
+   "others": 3
+  },
+  {
+   "title": "Russia, Ukraine enter 2-day New Year ceasefire, set to swap more prisoners",
+   "outlet": "The Hindu",
+   "url": "https://www.thehindu.com/news/international/russia-ukraine-new-year-ceasefire/article71875093.ece",
+   "at": 1798705795000,
+   "others": 2
+  },
+  {
+   "title": "Al Jazeera mourns cameraman Eltayib Hassan killed in Sudan strike",
+   "outlet": "Al Jazeera",
+   "url": "https://www.aljazeera.com/video/newsfeed/2026/12/31/al-jazeera-mourns-cameraman-eltayib-hassan-killed-in-sudan-strike?traffic_source=rss",
+   "at": 1798704417000,
+   "others": 2
+  }
+ ]
+}
