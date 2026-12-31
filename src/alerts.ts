@@ -1,7 +1,7 @@
 import { plain } from './Rich';
 import { useEffect, useRef, useState } from 'react';
 import type { Item } from './types';
-import { clock, isEvent, isRepeat, startOfDay } from './logic';
+import { clock, isEvent, isRepeat, startOfDay, inArchive } from './logic';
 import { daysTo, longDate, warnAt } from './repeat';
 
 const MIN = 60_000, LATE = 5 * MIN;
@@ -33,7 +33,7 @@ export function alertsFor(items: Item[], now = Date.now()): Alert[] {
     }
     const meeting = isEvent(i);
     if (!meeting) {
-      if (i.status === 'done') continue;
+      if (i.status === 'done' || inArchive(i)) continue;
       if (i.run && i.run.held == null) out.push({ key: `run:${i.id}:${i.run.startedAt}:${i.run.minutes}`, at: i.run.startedAt + i.run.minutes * MIN, title: 'Block finished', body: name });
     }
     // The time chosen in To Do. Nothing is said twice when that is also the deadline.

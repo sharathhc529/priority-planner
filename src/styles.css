@@ -305,4 +305,8 @@ html[data-turn] nav{view-transition-name:nav}::view-transition-group(nav){z-inde
 .limit{display:flex;gap:8px;align-items:center}.limit input{width:84px;text-align:center;font-weight:600}.also{font-size:14px}
 .lengths{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.lengths .btn{flex-direction:column;gap:0;min-height:62px;padding:6px}.lengths b{font-size:17px}.lengths small{color:inherit;font-weight:500}
 .lengths+.addtag{display:flex;gap:8px}.lengths+.addtag input{min-width:0}.lengths+.addtag .btn{flex:none}.limit .btn{font-size:22px}.prio{margin-top:14px}
-.sift{display:flex;align-items:center;gap:4px}.sift .chips{flex:1;min-width:0;margin:0;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.sift .chips button{flex:none;padding-inline:12px}.sift .mini{flex:none}
+.sift{display:flex;align-items:flex-start;gap:4px}.sift .chips{flex:1;min-width:0;margin:0;gap:6px}.sift .chips button{padding-inline:12px}.sift .mini{flex:none}
+.sift .chips .icon{width:15px;height:15px}.card.away .title{color:var(--soft)}
+select.order{width:auto;min-height:36px;padding:0 30px 0 10px;font-size:14px;font-weight:500;background-position:right 9px center}
+.chips [aria-pressed=true] small{color:inherit;opacity:.8}
+@media(max-width:359px){.parked h3 .count{white-space:nowrap}select.order{width:78px;flex:none;padding:0 24px 0 8px;text-overflow:ellipsis}}

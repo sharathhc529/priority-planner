@@ -6,7 +6,7 @@ type Row = { id: string; title: string };
 type Drag = { id: string; from: number; to: number; dy: number; size: number };
 
 /** A list whose rows can be dragged by their handle, with a finger, a mouse, or the arrow keys. */
-export function Sortable<T extends Row>({ items, onMove, render }: { items: T[]; onMove: (id: string, before: T | null, after: T | null) => void; render: (item: T, handle: ReactNode) => ReactNode }) {
+export function Sortable<T extends Row>({ items, onMove, render, fixed }: { /** Sorted by something else, so there is no order to drag. */ fixed?: boolean; items: T[]; onMove: (id: string, before: T | null, after: T | null) => void; render: (item: T, handle: ReactNode) => ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const live = useRef<{ mids: number[]; startY: number; y: number; timer: number } | null>(null);
@@ -76,7 +76,7 @@ export function Sortable<T extends Row>({ items, onMove, render }: { items: T[];
           <button type="button" className="grip" aria-label={`Move ${plain(r.title)}. Drag, or use the up and down arrow keys.`} onPointerDown={(e) => down(e, r.id, i)}
             onPointerMove={(e) => { if (live.current) { live.current.y = e.clientY; follow(); } }} onPointerUp={() => end(true)} onPointerCancel={() => end(false)} onKeyDown={(e) => key(e, r.id, i)}><Icon name="grip" /></button>
         );
-        return <div key={r.id} className={`row-wrap ${drag?.id === r.id ? 'held' : ''}`} style={shift ? { transform: `translateY(${shift}px)` } : undefined}>{render(r, handle)}</div>;
+        return <div key={r.id} className={`row-wrap ${drag?.id === r.id ? 'held' : ''}`} style={shift ? { transform: `translateY(${shift}px)` } : undefined}>{render(r, fixed ? null : handle)}</div>;
       })}
     </div>
   );

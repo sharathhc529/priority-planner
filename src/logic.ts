@@ -12,6 +12,7 @@ export const startOfDay = (t: number) => new Date(t).setHours(0, 0, 0, 0);
 /** The value a date and time field wants, in local time. */
 export const toField = (t: number) => new Date(t - new Date(t).getTimezoneOffset() * MIN).toISOString().slice(0, 16);
 export const isTask = (i: Item): i is Task => i.type === 'task';
+export const inArchive = (t: Task) => t.status === 'stored' && Boolean(t.archived);
 export const isRepeat = (i: Item): i is Repeat => i.type === 'repeat';
 export const isSlots = (i: Item): i is Slots => i.type === 'slots';
 export const isEvent = (i: Item): i is FixedEvent => i.type === 'event';
@@ -77,7 +78,7 @@ export function views(items: Item[], now: number) {
   const events = meetings.filter((e) => e.at > now && !e.allDay && startOfDay(e.at) === today);
   const soon = meetings.filter((e) => startOfDay(e.at) <= today), coming = meetings.filter((e) => startOfDay(e.at) > today).slice(0, 3);
   // Tasks outside Priority have deadlines too, and must not pass unseen.
-  const dueSoon = tasks.filter((t) => t.status !== 'done' && t.due && startOfDay(t.due) <= today);
+  const dueSoon = tasks.filter((t) => t.status !== 'done' && !inArchive(t) && t.due && startOfDay(t.due) <= today);
   const repeats = live.filter(isRepeat).filter((r) => !r.doneAt).sort((a, b) => a.next - b.next);
   // On the dashboard once their reminding has begun.
   const calling = repeats.filter((r) => needsYou(r, now));
@@ -92,7 +93,9 @@ export function views(items: Item[], now: number) {
     running: priority.find(isRunning) ?? null,
     paused: priority.filter((t) => !isRunning(t) && (t.run || t.blocks.length > 0)),
     inProgress: priority.filter((t) => t.run || t.blocks.length > 0).length,
-    stored: tasks.filter((t) => t.status === 'stored').sort((a, b) => place(a) - place(b)),
+    /** Put away, latest first. */
+    archive: tasks.filter(inArchive).sort((a, b) => b.archived! - a.archived!),
+    stored: tasks.filter((t) => t.status === 'stored' && !t.archived).sort((a, b) => place(a) - place(b)),
     done: tasks.filter((t) => t.status === 'done').sort((a, b) => (b.doneAt ?? b.updatedAt) - (a.doneAt ?? a.updatedAt)),
     events,
     meetings,

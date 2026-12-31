@@ -17,6 +17,7 @@ export function sample(): Item[] {
     old('Record a *short* _demo_ video', 'idea', 21),
     old('Start the 3-month course', 'someday', 28),
     { ...old('Seal the bedroom window gaps', 'someday', 35), tags: ['Home'] },
+    { ...old('Learn to play the harmonium', 'someday', 60), archived: now - 16 * day },
     ...([['Send the invoice', 0, 'Office'], ['Water the plants', 1, 'Home'], ['Practise the new raga', 1, 'Hobby'], ['Reply to the school', 3, 'Home'], ['Fix the login bug', 4, 'Office']] as const).map(([title, ago, tag]) => newTask({ title, tags: [tag], status: 'done', createdAt: now - 9 * day, updatedAt: now - ago * day - 5 * m, doneAt: now - ago * day - 5 * m, blocks: [{ at: now - ago * day - 5 * m, min: 15 }] })),
     newEvent('Team standup', now + 56 * m),
     { ...newEvent('Badminton', now + 440 * m), end: now + 530 * m, place: 'Club court' },
