@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import type { Actions } from '../App';
 import type { Kind, Task, Quad } from '../types';
 import { boxOf } from '../boxes';
-import { clock, newTask, toField } from '../logic';
+import { clock, inArchive, newTask, toField } from '../logic';
 import { KindTabs } from '../KindTabs';
 import { BoxPicker, TagPicker } from '../TagPicker';
 import { tagsOf } from '../tags';
@@ -87,7 +87,7 @@ function Form({ title: words, task, dest, tags: given, at: begin, quad: box, all
   return (
     <Sheet label={task ? 'Edit task' : 'New task'} close={leave}>
       <form className="form" onSubmit={(e) => { e.preventDefault(); submit(); }}>
-        <div className="top"><button type="button" className="mini" aria-label="Close" onClick={leave}><Icon name="close" /></button><b>{task ? 'Edit task' : 'Add'}</b></div>
+        <div className="top"><button type="button" className="mini" aria-label="Close" onClick={leave}><Icon name="close" /></button><b>{task ? (inArchive(task) ? 'In the archive' : 'Edit task') : 'Add'}</b></div>
         {!task && <KindTabs on="task" title={title} a={a} />}
         <label className="lab" htmlFor="task-title">{task ? 'Task' : 'What is the first concrete action?'}</label>
         <TitleBox id="task-title" lines={2} max={500} autoFocus={!task} placeholder="Open the doc and type the two job dates" value={title} onChange={setTitle} onEnter={submit} />
@@ -115,7 +115,7 @@ function Form({ title: words, task, dest, tags: given, at: begin, quad: box, all
 
         <div className="savebar">
           {leaving && <p className="warn" role="alert">You changed this task. Save it?</p>}
-          <div className="row">{leaving && <button type="button" className="btn grow" onClick={close}>Discard</button>}{task && !leaving && <button type="button" className="btn danger" onClick={() => { close(); a.remove(task); }}>Delete</button>}<button className="btn dark grow" disabled={!title.trim()}>{task ? 'Save changes' : 'Save it'}</button></div>
+          <div className="row">{leaving && <button type="button" className="btn grow" onClick={close}>Discard</button>}{task && !leaving && <button type="button" className="btn danger" onClick={() => { close(); a.remove(task); }}>Delete</button>}{task && !leaving && <button type="button" className="btn" onClick={() => { close(); if (inArchive(task)) a.unarchive(withEdits()); else a.archive(withEdits()); }}>{inArchive(task) ? 'Bring back' : 'Archive'}</button>}<button className="btn dark grow" disabled={!title.trim()}>{task ? 'Save' : 'Save it'}</button></div>
         </div>
       </form>
     </Sheet>

@@ -66,10 +66,11 @@ export function Boxes({ v, now, a, see }: Pick<ScreenProps, 'v' | 'now' | 'a'> &
 
 /** Everything under one built-in tag. */
 export function OneBox({ v, now, a, q }: Pick<ScreenProps, 'v' | 'now' | 'a'> & { q: Quad }) {
-  const { name } = boxOf(q), mine = [...v.priority, ...v.stored].filter((t) => quadOf(t, now) === q);
+  const { name } = boxOf(q), mine = [...v.priority, ...v.stored].filter((t) => quadOf(t, now) === q), idle = mine.filter((t) => t.status !== 'priority');
   return <>
     {mine.length > 0 ? <div className="list">{mine.map((t) => <TaskRow key={t.id} t={t} now={now} a={a} meta={<>{t.due && <span className="warn">{dueText(t.due, now)}, </span>}{t.status === 'priority' ? 'Priority' : 'Not in Priority'}{!t.quad && ', placed by the app'}</>} />)}</div>
       : <button className="dashed tall" onClick={() => a.setForm({ quad: q })}><Icon name="plus" />Add a task to {name}</button>}
+    {q === 'later' && idle.length > 0 && <button className="btn full" onClick={() => a.archive(...idle)}><Icon name="stored" />{idle.length > 1 ? `Archive all ${idle.length}` : 'Archive it'}</button>}
     <p className="note"><Icon name="lock" /> This tag is built in, so it can't be renamed or deleted.</p>
   </>;
 }

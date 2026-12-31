@@ -90,7 +90,8 @@ function useActions(items: Item[], store: Store, go: (t: Place) => void) {
     store.put(changed.map((i) => {
     const cur = items.find((x) => x.id === i.id);
     const sent = !cur ? {} : cur.type === 'repeat' ? { sent: cur.sent ?? null, calId: cur.calId ?? null } : cur.type === 'event' ? { sent: cur.sent ?? null, calSync: cur.calSync ?? null, calId: cur.calId ?? null } : { calSync: cur.calSync ?? null, calId: cur.calId ?? null };
-    return { ...i, ...sent, updatedAt: Date.now() } as Item;
+    // Anything picked up or finished is no longer in the archive.
+    return { ...i, ...(isTask(i) && i.status !== 'stored' && i.archived ? { archived: null } : {}), ...sent, updatedAt: Date.now() } as Item;
     }));
   };
   const top = items.filter(isTask).filter((t) => t.status === 'priority' && !t.deletedAt);
@@ -200,6 +201,13 @@ function useActions(items: Item[], store: Store, go: (t: Place) => void) {
       setToast({ text: `“${tag}” deleted`, undo: mine, tag });
     },
     toStored(t: Task) { change('Out of Priority', t, { ...stopRun(t, Date.now()), status: 'stored', pos: null }); },
+    /** Out of every list, count, plan and reminder, until it is brought back. */
+    archive(...l: Task[]) {
+      const now = Date.now();
+      put(...l.map((t) => ({ ...stopRun(t, now), status: 'stored' as const, archived: now, at: null, pos: null })));
+      setToast({ text: l.length > 1 ? `${l.length} archived` : l[0].due ? 'Archived. Its deadline is quiet now' : 'Archived', undo: l });
+    },
+    unarchive(t: Task) { change('Back on your list', t, { ...t, archived: null, pos: null }); },
     done(t: Task) { change('Done', t, { ...stopRun(t, Date.now()), status: 'done', doneAt: Date.now() }); },
     remove(i: Item) { change('Deleted', i, { ...(isTask(i) ? stopRun(i, Date.now()) : i), deletedAt: Date.now() }); },
     /** Bulk delete. Undo brings back exactly these. */
@@ -212,7 +220,7 @@ function useActions(items: Item[], store: Store, go: (t: Place) => void) {
       if (!isTask(i)) { put({ ...i, deletedAt: null }); return setToast({ text: 'Brought back' }); }
       // A finished task that was deleted goes back to Report, not onto the to-do list.
       if (i.deletedAt && i.status === 'done') { put({ ...i, deletedAt: null }); return setToast({ text: 'Back in Report' }); }
-      put({ ...i, deletedAt: null, doneAt: null, at: null, status: 'stored', pos: null });
+      put({ ...i, deletedAt: null, doneAt: null, archived: null, at: null, status: 'stored', pos: null });
       setToast({ text: 'Back on your list' });
     },
     undo() {

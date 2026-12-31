@@ -61,14 +61,15 @@ function AllTags({ v, now, a, tags, openTag, openBell, see }: ScreenProps & { se
 
 function OneTag({ v, now, a, tag, openTag, tags, openBell, go }: ScreenProps & { tag: string }) {
   const [edit, setEdit] = useState<string | null>(null);
-  const top = v.priority.filter((t) => has(t, tag)), rest = v.stored.filter((t) => has(t, tag)), done = v.done.filter((t) => has(t, tag)).length;
-  const name = cleanTag(edit ?? ''), fixed = builtIn(name), taken = fixed || (!sameTag(name, tag) && tags.some((t) => sameTag(t, name))), using = top.length + rest.length;
+  const top = v.priority.filter((t) => has(t, tag)), rest = v.stored.filter((t) => has(t, tag)), away = v.archive.filter((t) => has(t, tag)), done = v.done.filter((t) => has(t, tag)).length;
+  const name = cleanTag(edit ?? ''), fixed = builtIn(name), taken = fixed || (!sameTag(name, tag) && tags.some((t) => sameTag(t, name))), using = top.length + rest.length + away.length;
   const row = (t: typeof top[0]) => <TaskRow key={t.id} t={t} now={now} a={a} plain meta={t.due ? <span className="warn">{dueText(t.due, now)}</span> : undefined}><button className="mini" aria-label={`Take ${tag} off ${plain(t.title)}`} title={`Take off ${tag}`} onClick={() => a.tag(t, without(tagsOf(t), tag), `${tag} taken off`)}><Icon name="close" /></button></TaskRow>;
   return <>
     <Header icon="tags" title={tag} sub={`${top.length + rest.length} open, ${done} done`} settings={openBell} add={() => a.setForm({ tags: [tag] })} />
     <div className="chips"><button onClick={() => openTag(null)}>All tags</button>{tags.map((t) => <button key={t} aria-pressed={sameTag(t, tag)} onClick={() => openTag(t)}><Dot tag={t} />{t}</button>)}</div>
     {top.length > 0 && <section><h3>Priority <small>{top.length}</small></h3><div className="list">{top.map(row)}</div></section>}
     {rest.length > 0 && <section><h3>Not in Priority <small>{rest.length}</small></h3><div className="list">{rest.map(row)}</div></section>}
+    {away.length > 0 && <section><h3>Archive <small>{away.length}</small></h3><div className="list">{away.map(row)}</div></section>}
     {!top.length && !rest.length && <button className="dashed tall" onClick={() => a.setForm({ tags: [tag] })}><Icon name="plus" />Add a task to {tag}</button>}
     {done > 0 && <button className="link left" onClick={() => go('report')}>See what's done</button>}
     {edit === null ? <div className="row manage"><button className="btn small" onClick={() => setEdit(tag)}>Rename tag</button><button className="btn small quiet" disabled={using > 0} onClick={() => { a.dropTag(tag); openTag(null); }}>Delete tag</button></div>

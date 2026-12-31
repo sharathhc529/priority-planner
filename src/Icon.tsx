@@ -3,6 +3,7 @@ const PATHS = {
   todo: <path d="M3 5l1.4 1.4L7 3.8M3 12l1.4 1.4L7 10.8M10 5.2h6M10 12.2h6" />,
   priority: <path d="M4 5h11M4 9.5h11M4 14h7" />,
   tags: <path d="M3.5 9.8V3.5h6.3l6 6-6.3 6.3zM6.8 6.8h.01" />,
+  stored: <path d="M3 4h13v3.5H3zM4 7.5h11V15H4zM7.8 10.5h3.4" />,
   done: <><circle cx="9.5" cy="9.5" r="7" /><path d="M6.5 9.8l2.1 2.1 4-4.4" /></>,
   grip: <path d="M7 5h.01M12 5h.01M7 9.5h.01M12 9.5h.01M7 14h.01M12 14h.01" strokeWidth="2.4" />,
   remind: <><path d="M4.5 13.5V8.8a5 5 0 0110 0v4.7l1.2 1H3.3zM8 16.8h3" /></>,

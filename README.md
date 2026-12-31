@@ -1,12 +1,12 @@
 # Priority Planner
 
-**Version 4.1.0** · [Open the app](https://sharathhc529.github.io/priority-planner/)
+**Version 4.2.0** · [Open the app](https://sharathhc529.github.io/priority-planner/)
 
 A small task planner: a few priorities at a time, one block of work at a time. It's a web app, so it runs in the browser and can be added to a phone's home screen.
 
 Start, finish or move a task from any tab, or tap its name to see everything you can do with it.
 
-- **Now:** what to do next, with a timer that asks how long when you start, your Priority tasks (five at a time, or your own number), and every other task below them
+- **Now:** what to do next, with a timer that asks how long when you start, your Priority tasks (five at a time, or your own number), every other task below them, and an archive for what can wait
 - **To Do:** today in slots you choose, the next 30 days on one page, and a month view. Plan my day finds each task a free time. Your own Google calendars (read only), or any Google, Outlook or iCloud calendar by its link, show what is already taken. Turn on Appointments in Settings to offer times people can book
 - **Reminders:** renewals, premiums and bills that repeat, with a warning days before and Google Calendar
 - **Notes:** loose thoughts on coloured cards, to drag about and turn into tasks later. They are deleted after 30 days unless kept

@@ -31,6 +31,8 @@ export interface Task extends Base {
   due: number | null;
   /** When it is planned to be done. A deadline is the last moment, this is the chosen one. */
   at?: number | null;
+  /** When it was put away in the archive. It is still 'stored', but out of every list, count and plan until it is brought back. */
+  archived?: number | null;
   /** Chosen built-in tag. Without one, the task places itself. */
   quad?: Quad | null;
   /** Parts of life it belongs to, such as Office or Home. */
