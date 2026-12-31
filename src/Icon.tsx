@@ -16,7 +16,7 @@ const PATHS = {
   share: <path d="M9.5 11.5V3M6 6l3.5-3L13 6M4 10v5.5h11V10" />,
   gear: <path d="M3 6.5h7M14 6.5h2.5M3 13h2.5M9.5 13h7M12 4.5a2 2 0 100 4 2 2 0 000-4zM7.5 11a2 2 0 100 4 2 2 0 000-4z" />,
   chart: <path d="M3 3h13v13H3zM9.5 3v13M3 9.5h13" />,
-  news: <path d="M3 4h10.5v11H4.5A1.5 1.5 0 013 13.5zM13.5 7.5H16v6a1.5 1.5 0 01-1.5 1.5h-1M5.5 7h5.5M5.5 9.8h5.5M5.5 12.5h3" />,
+  search: <><circle cx="8.3" cy="8.3" r="5.3" /><path d="M12.3 12.3L16 16" /></>,
   plus: <path d="M9.5 4v11M4 9.5h11" />,
   close: <path d="M5 5l9 9M14 5l-9 9" />,
   swap: <path d="M4 6.5h12M3 12.5h12M13 3.5l3 3-3 3M6 9.5l-3 3 3 3" />,

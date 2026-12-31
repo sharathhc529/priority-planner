@@ -1,4 +1,5 @@
-import type { FixedEvent, Item, Quad, Repeat, Slots, Task } from './types';
+import type { FixedEvent, Item, Quad, Repeat, Slots, Task, Note } from './types';
+import { isNote } from './note';
 import { needsYou } from './repeat';
 
 export const MAX_PRIORITY = 3;
@@ -14,9 +15,9 @@ export const isSlots = (i: Item): i is Slots => i.type === 'slots';
 export const isEvent = (i: Item): i is FixedEvent => i.type === 'event';
 
 /** Sort key: where it was dragged to, or oldest first in Priority and newest first in Parked. */
-export const place = (t: Task) => t.pos ?? (t.status === 'priority' ? t.createdAt : -t.updatedAt);
+export const place = (t: Task | Note) => t.pos ?? (t.type === 'note' ? -t.createdAt : t.status === 'priority' ? t.createdAt : -t.updatedAt);
 /** A sort key that falls between two neighbours. */
-export const between = (a: Task | null, b: Task | null) => (a && b ? (place(a) + place(b)) / 2 : a ? place(a) + 60_000 : b ? place(b) - 60_000 : 0);
+export const between = (a: Task | Note | null, b: Task | Note | null) => (a && b ? (place(a) + place(b)) / 2 : a ? place(a) + 60_000 : b ? place(b) - 60_000 : 0);
 
 /** Where a task sits on the chart: the chosen box, or one worked out from its list and deadline. */
 export const quadOf = (t: Task, now: number): Quad => {
@@ -97,6 +98,7 @@ export function views(items: Item[], now: number) {
     events,
     meetings,
     allEvents,
+    notes: live.filter(isNote).sort((a, b) => place(a) - place(b)),
     slots: live.filter(isSlots).sort((a, b) => b.createdAt - a.createdAt),
     /** Every stretch of work on any task. */
     blocks: tasks.flatMap((t) => t.blocks),
@@ -172,6 +174,7 @@ export function parseBackup(text: string): Item[] {
   return list.map((i) => {
     if (typeof i?.id !== 'string' || !i.id || i.id.includes('/') || typeof i.title !== 'string') throw new Error('Not a Now backup');
     const base = { createdAt: 0, updatedAt: 0, deletedAt: null };
+    if (i.type === 'note') return { ...base, ...i, text: typeof i.text === 'string' ? i.text : '', kept: Number.isFinite(i.kept) ? i.kept : i.createdAt || 0 } as Note;
     if (i.type === 'event' && typeof i.at === 'number') return { ...base, ...i } as FixedEvent;
     if (i.type === 'slots' && i.minutes >= 5 && Array.isArray(i.windows) && i.windows.every((w: { from?: unknown; to?: unknown } | null) => Number.isFinite(w?.from) && Number.isFinite(w?.to))) return { ...base, ...i, gap: Math.max(0, Number(i.gap) || 0) } as Slots;
     if (i.type === 'repeat' && Number.isFinite(i.next) && Number.isFinite(i.first) && ['week', 'month', 'quarter', 'half', 'year', 'once'].includes(i.every) && ['date', 'nth', 'last'].includes(i.rule))

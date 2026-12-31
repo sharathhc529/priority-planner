@@ -68,9 +68,12 @@ export function todo(v: ReturnType<typeof views>, google: Busy[], now: number, s
     // The first slot also holds what has already begun.
     return { name: slotName(n, split), from, to, rows: rows.filter((r) => (n === 0 || r.at >= from) && r.at < to), free: cut(spare, from, to).reduce((s, [a, b]) => s + b - a, 0) / MIN };
   });
+  const gaps = spare.filter(([s]) => s < end), longest = gaps.reduce<Span | null>((m, g) => (!m || g[1] - g[0] > m[1] - m[0] ? g : m), null);
   const need = pickUp(v, now).filter((p) => p.t.at == null);
   return {
-    rows, late, parts, busy, need,
+    rows, late, parts, busy, need, longest,
+    /** Deadlines inside the day, soonest first. */
+    due: [...v.priority, ...v.stored].filter((t) => t.due && t.due > now && t.due < end).sort((a, b) => a.due! - b.due!),
     /** Reminders that are due or overdue have no time left to plan. */
     owed: v.repeats.filter((r) => r.next <= now),
     wholeDay: [...v.meetings.filter((e) => e.allDay && e.at <= now).map((e) => e.title), ...google.filter((b) => b.allDay && !b.free && b.at <= now && b.end > now).map((b) => b.title)],

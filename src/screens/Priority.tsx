@@ -28,7 +28,7 @@ export function PriorityScreen({ v, now, a, go, openBell }: ScreenProps) {
       )} />
     </section>}
     {!full && <div className="list">
-      {v.stored.length > 0 && <button className="dashed tall" onClick={() => go('stored')}><Icon name="up" />Pick one from Parked</button>}
+      {v.stored.length > 0 && <button className="dashed tall" onClick={() => go('parked')}><Icon name="up" />Pick one from Parked</button>}
       {!v.stored.length && <button className="dashed tall" onClick={() => a.setForm({ dest: 'priority' })}><Icon name="plus" />Add a task</button>}
     </div>}
     <p className="note">{full ? 'All three slots are full. Adding or starting another will ask which one moves to Parked. Nothing is ever deleted for you.'

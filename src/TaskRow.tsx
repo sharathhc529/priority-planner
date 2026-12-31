@@ -11,10 +11,10 @@ export const Check = ({ t, a, strong }: { t: Task; a: Actions; strong?: boolean 
   <button className={`check ${strong ? 'strong' : ''}`} aria-label={`Mark done: ${words(t.title)}`} onClick={() => a.done(t)}><i /></button>;
 
 /** Every open task looks and works the same on every tab: circle to finish, name to open, button to start. */
-export function TaskRow({ t, now, a, handle, meta, strong, bar, plain, children }: { t: Task; now: number; a: Actions; handle?: ReactNode; meta?: ReactNode; strong?: boolean; bar?: boolean; plain?: boolean; children?: ReactNode }) {
+export function TaskRow({ t, now, a, handle, meta, strong, bar, plain, mark, children }: { mark?: 'hot' | 'up'; t: Task; now: number; a: Actions; handle?: ReactNode; meta?: ReactNode; strong?: boolean; bar?: boolean; plain?: boolean; children?: ReactNode }) {
   const left = t.run && !isRunning(t) ? Math.ceil(blockLeft(t, now) / 60_000) : 0;
   return (
-    <div className="card line">
+    <div className={`card line ${mark ?? ''}`}>
       {handle}<Check t={t} a={a} strong={strong} />
       <button className="title grow" onClick={() => a.setForm({ task: t })}><Rich text={t.title} />{meta && <small>{meta}</small>}{!plain && <TagLine t={t} />}{bar && <Progress t={t} now={now} />}</button>
       {isRunning(t) ? <button className="btn small running" aria-label={`Show the timer for ${words(t.title)}`} onClick={() => a.show('priority')}>Running</button>

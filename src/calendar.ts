@@ -12,7 +12,7 @@ const LAST = 'now.calendarChoice';
 export const lastChoice = () => { try { return localStorage.getItem(LAST) === '1'; } catch { return false; } };
 export const keepChoice = (on: boolean) => { try { localStorage.setItem(LAST, on ? '1' : '0'); } catch { /* only a convenience */ } };
 
-const when = (i: Item) => (i.type === 'event' ? i.at : i.type === 'repeat' ? i.next : i.type === 'slots' ? null : i.due);
+const when = (i: Item) => (i.type === 'event' ? i.at : i.type === 'repeat' ? i.next : i.type === 'slots' || i.type === 'note' ? null : i.due);
 const sentOf = (i: Item) => (i.type === 'repeat' ? i.sent : i.type === 'event' ? i.sent ?? i.calSync : i.calSync) ?? null;
 /** An event with anything beyond a name and a time. */
 const more = (e: FixedEvent) => [e.end ?? 0, e.allDay ? 1 : 0, e.place ?? '', e.note ?? '', e.warn ?? 10];

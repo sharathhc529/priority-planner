@@ -91,7 +91,16 @@ export interface Repeat extends Base {
   sent?: string | null;
 }
 
-export type Item = Task | FixedEvent | Repeat | Slots;
+/** A thought that isn't a task yet. Its title is its first line. */
+export interface Note extends Base {
+  type: 'note';
+  text: string;
+  colour?: string;
+  /** When its month began: when it was made, last edited, or kept. */
+  kept?: number;
+}
+
+export type Item = Task | FixedEvent | Repeat | Slots | Note;
 
 /** What a store must do. The screens know nothing else about storage. */
 export interface Store {

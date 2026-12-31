@@ -5,20 +5,15 @@ import type { FixedEvent, Repeat, Task } from '../types';
 import { clock, startOfDay } from '../logic';
 import { between } from '../repeat';
 import { free, slotsOf, slotsOn } from '../slots';
-import { Header } from '../Header';
-import type { GoogleCals } from '../busy';
-import { Ahead } from './Ahead';
 import { Icon } from '../Icon';
 
 type Row = { key: string; at: number; time: string; title: string; kind: 'event' | 'task' | 'remind'; sub: string; open: () => void };
 const NAMES = { event: 'Event', task: 'Task due', remind: 'Reminder' } as const;
 
 /** A month at a glance, with everything on the chosen day below it. */
-export function CalendarScreen({ google, ...p }: ScreenProps & { google: GoogleCals }) {
-  const { v, now, a, openBell } = p;
-  const [look, setLook] = useState<'ahead' | 'month'>(() => { try { return localStorage.getItem('now.calendarLook') === 'month' ? 'month' : 'ahead'; } catch { return 'ahead'; } });
-  const turn = (l: typeof look) => { setLook(l); try { localStorage.setItem('now.calendarLook', l); } catch { /* starts on the 30 days */ } };
-  const [day, setDay] = useState(startOfDay(now));
+export function Month({ v, now, a, pick }: ScreenProps & { pick: (day: number) => void }) {
+  const [day, setOne] = useState(startOfDay(now));
+  const setDay = (d: number) => { setOne(d); pick(d); };
   const [shift, setShift] = useState(0);
   const base = new Date(now), first = new Date(base.getFullYear(), base.getMonth() + shift, 1), end = new Date(first.getFullYear(), first.getMonth() + 1, 1);
   const lead = (first.getDay() + 6) % 7, cells = Math.ceil((lead + (end.getTime() - first.getTime()) / 86_400_000 - 0.1) / 7) * 7;
@@ -32,16 +27,13 @@ export function CalendarScreen({ google, ...p }: ScreenProps & { google: GoogleC
   const rows = byDay.get(day) ?? [], today = startOfDay(now);
   const go = (n: number) => { const d = new Date(base.getFullYear(), base.getMonth() + shift + n, 1).getTime(); setShift(shift + n); setDay(shift + n === 0 ? today : d); };
   const label = new Date(day).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-  return <>
-    <Header icon="calendar" title="Calendar" sub="Everything with a date." settings={openBell} add={() => a.setPlan(look === 'month' ? { day } : {})} what="Add an event" />
-    <div className="seg" role="group" aria-label="View"><button aria-pressed={look === 'ahead'} onClick={() => turn('ahead')}>Next 30 days</button><button aria-pressed={look === 'month'} onClick={() => turn('month')}>Month</button></div>
-    {look === 'ahead' ? <Ahead {...p} google={google} openSettings={openBell} /> : <div className="calgrid">
+  return <div className="calgrid">
       <section className="card month">
-        <div className="monthbar"><button className="mini" aria-label="Previous month" onClick={() => go(-1)}><Icon name="back" /></button><b aria-live="polite">{first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</b><button className="mini" aria-label="Next month" onClick={() => go(1)}><Icon name="next" /></button>{(shift !== 0 || day !== today) && <button className="link" onClick={() => { setShift(0); setDay(today); }}>Today</button>}</div>
+        <div className="monthbar"><button className="mini" aria-label="Previous month" onClick={() => go(-1)}><Icon name="back" /></button><b aria-live="polite">{first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</b><button className="mini" aria-label="Next month" onClick={() => go(1)}><Icon name="next" /></button>{(shift !== 0 || day !== today) && <button className="link" onClick={() => { setShift(0); setDay(today); }}>Back to today</button>}</div>
         <div className="dates">{['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => <small key={i} aria-hidden="true">{d}</small>)}
           {dates.map((d) => { const list = byDay.get(d) ?? [], date = new Date(d); return (
             <button key={d} aria-pressed={d === day} aria-current={d === today ? 'date' : undefined} className={date.getMonth() !== first.getMonth() ? 'out' : ''} aria-label={`${date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}, ${list.length || 'nothing'}${list.length ? ' planned' : ''}`} onClick={() => setDay(d)}>
-              <span>{date.getDate()}</span><i>{[...new Set(list.map((r) => r.kind))].map((k) => <u key={k} className={k} />)}</i></button>); })}
+              <span style={d === today ? { viewTransitionName: 'today' } : undefined}>{date.getDate()}</span><i>{[...new Set(list.map((r) => r.kind))].map((k) => <u key={k} className={k} />)}</i></button>); })}
         </div>
         <div className="calkey">{(['event', 'task', 'remind'] as const).map((k) => <span key={k}><u className={k} />{NAMES[k]}</span>)}</div>
       </section>
@@ -63,6 +55,5 @@ export function CalendarScreen({ google, ...p }: ScreenProps & { google: GoogleC
           </div>
         </section>}
       </div>
-    </div>}
-  </>;
+    </div>;
 }

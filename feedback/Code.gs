@@ -1,6 +1,6 @@
 /**
  * Receives feedback from the app and emails it to the owner in one Gmail thread, with a second for blocked spam.
- * News.gs finds headlines. Calendar.gs fetches calendar links. Runs as the owner, with permission only to send email and to read public web pages. See SETUP.md.
+ * Calendar.gs fetches calendar links. Runs as the owner, with permission only to send email and to read public web pages. See SETUP.md.
  */
 const OWNER = 'YOUR_EMAIL';
 const MIN = 60000, HOUR = 60 * MIN;
@@ -12,7 +12,6 @@ const EMAIL = /^[^@<>,;:"()\s]+@[^@<>,;:"()\s]+\.[^@<>,;:"()\s]+$/;
 function doPost(e) {
   try {
     const data = JSON.parse((e && e.postData && e.postData.contents || '').slice(0, 10000));
-    if (data.kind === 'news') return ContentService.createTextOutput(JSON.stringify(news(data))).setMimeType(ContentService.MimeType.JSON);
     if (data.kind === 'calendar') return ContentService.createTextOutput(JSON.stringify(calendar(data))).setMimeType(ContentService.MimeType.JSON);
     // "website" is hidden from people. Only bots fill it in.
     if (data.website) return answer(true);
@@ -101,7 +100,7 @@ function send(kind, body, from) {
   store.setProperty(key, sent.threadId);
 }
 
-/** For news and calendar lookups. */
+/** For calendar lookups. */
 function underLimit(name, limit) {
   const store = PropertiesService.getScriptProperties();
   const today = Utilities.formatDate(new Date(), 'Asia/Kolkata', 'yyyy-MM-dd');
@@ -115,4 +114,4 @@ function clean(v, max) { return String(v == null ? '' : v).replace(/\r/g, '').re
 function answer(ok, why) { return ContentService.createTextOutput(JSON.stringify({ ok: ok, why: why || '' })).setMimeType(ContentService.MimeType.JSON); }
 
 /** Run this once from the editor to give permission. It sends a first message. */
-function start() { UrlFetchApp.fetch('https://news.google.com/rss'); send('feedback', 'Feedback from the app will arrive in this thread.', ''); }
+function start() { UrlFetchApp.fetch('https://calendar.google.com/'); send('feedback', 'Feedback from the app will arrive in this thread.', ''); }

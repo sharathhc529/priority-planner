@@ -41,11 +41,7 @@ Google's permission lasts about an hour in a browser. After that, changes wait u
 
 To stop it, remove the helper from the sheet's sharing list, or delete the folder.
 
-## News
-
-`.github/workflows/news.yml` runs `news/build.py` twice an hour. It reads outlets' public feeds, groups reports of the same event, and keeps the headline, outlet, time and link of the top five in each section. The result is on the `news` branch. These cover the world, India and Bengaluru. For any other place, and for channels people add, the app asks `feedback/News.gs`, which reads Google News and other public feeds. Google offers its feeds for personal, non-commercial use.
-
-## Feedback by email, and news for other places
+## Feedback by email, and calendar links
 
 The form in the app posts to a Google Apps Script that emails the owner, always in one Gmail thread.
 
@@ -53,7 +49,7 @@ The form in the app posts to a Google Apps Script that emails the owner, always 
 2. Run `start` once and allow it. It can only send email and read public web pages.
 3. **Deploy > New deployment > Web app**, run as you, open to anyone. Put its address in the GitHub variable `VITE_FEEDBACK_URL`, or in `.github/workflows/deploy.yml`.
 
-**Spam:** more than 8 attempts in 10 minutes closes the feedback form for 24 hours. One email that sends more than 5 messages in a day is blocked by itself for 24 hours. Feedback also takes at most 40 a day, and news 6,000 lookups. Each block sends the owner an email listing who tried, in a thread called "Priority Planner security". Apps Script doesn't reveal a visitor's IP address, so blocking one would need something in front of it, such as a Cloudflare Worker.
+**Spam:** more than 8 attempts in 10 minutes closes the feedback form for 24 hours. One email that sends more than 5 messages in a day is blocked by itself for 24 hours. Feedback also takes at most 40 a day. Each block sends the owner an email listing who tried, in a thread called "Priority Planner security". Apps Script doesn't reveal a visitor's IP address, so blocking one would need something in front of it, such as a Cloudflare Worker.
 
 ## Releasing a version
 
