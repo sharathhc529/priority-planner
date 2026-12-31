@@ -4,7 +4,7 @@ import type { Task } from '../types';
 import { hours, own, plan, planned, taken, type Busy, type useBusy } from '../busy';
 import { Keybits } from '../Keybits';
 import { Axis, rule, Strip } from './Ahead';
-import { clock, dueText, dur, minutesLeft, startOfDay, toField } from '../logic';
+import { clock, dueText, dur, room, startOfDay, toField } from '../logic';
 import { DAY, nextAt, nextFree, planDay, type Row, type Todo } from '../todo';
 import { TabIcon } from '../TabIcon';
 import { Icon } from '../Icon';
@@ -22,7 +22,7 @@ const away = (t: number, now: number) => (t - now < MIN ? 'Now' : `In ${dur(Math
 
 /** Any time chosen here is the next time the clock shows it, so no date is needed. */
 function TimeSheet({ t, d, now, a, close }: { t: Task; d: Todo; now: number; a: Actions; close: () => void }) {
-  const need = minutesLeft(t), rest = d.busy.filter(([s]) => s !== t.at), base = t.at && t.at > now ? t.at : now;
+  const need = room(t, now), rest = d.busy.filter(([s]) => s !== t.at), base = t.at && t.at > now ? t.at : now;
   const picks = new Map<number, string>(), add = (x: number | null, name: string) => { if (x && x !== t.at && x < now + DAY && !picks.has(x)) picks.set(x, name); };
   add(nextFree(need, now, rest), 'Next free time');
   [30, 60].forEach((m) => add(Math.ceil((base + m * MIN) / (5 * MIN)) * 5 * MIN, `${dur(m)} ${t.at && t.at > now ? 'later' : 'from now'}`));
@@ -31,7 +31,7 @@ function TimeSheet({ t, d, now, a, close }: { t: Task; d: Todo; now: number; a: 
   return (
     <Sheet label="When will you do it?" close={close}>
       <div className="top"><button className="mini" aria-label="Close" onClick={close}><Icon name="close" /></button><b className="grow"><Rich text={t.title} /></b></div>
-      <p>Needs about {dur(need)}.{t.due ? ` ${dueText(t.due, now)}.` : ''}</p>
+      {t.due && <p>{dueText(t.due, now)}.</p>}
       {[...picks].map(([x, name]) => <button key={x} className="pick timepick" onClick={() => set(x)}><b className="grow">{at(x, now)}</b><small>{name}</small></button>)}
       <div className="lab">Another time</div>
       <TimeField label="Time" value={t.at ? toField(t.at).slice(11) : ''} onChange={(x) => set(nextAt(x, now))} />
@@ -47,7 +47,7 @@ export function Today({ v, now, a, go, g, d, add, wider }: ScreenProps & { g: Re
   const cals = g.accounts.flatMap((x) => x.cals), next = v.running ? undefined : d.rows[0];
   // Before anything is planned, the most pressing few are offered.
   const ripe = d.ripe.length ? d.ripe : d.rows.length ? [] : d.need.slice(0, 3).map((p) => p.t);
-  const gap = next ? Math.floor((next.at - now) / MIN) : 0, filler = !v.running && gap >= 15 ? d.need.find((p) => minutesLeft(p.t) <= gap - 5) : undefined;
+  const gap = next ? Math.floor((next.at - now) / MIN) : 0, filler = !v.running && gap >= 15 ? d.need.find((p) => room(p.t, now) <= gap - 5) : undefined;
   const colour = (b: Busy) => b.color ?? cals.find((c) => c.id === b.cal)?.color ?? '#646A62';
   const day = plan([...v.allEvents.map(own), ...open.filter((t) => t.at && t.at + 15 * MIN > now).map(planned), ...taken(g.accounts)], now, hours())[0], ruler = rule([day], hours());
   const clash = d.rows.filter((r) => r.clash), late = d.owed.length;
@@ -56,13 +56,13 @@ export function Today({ v, now, a, go, g, d, add, wider }: ScreenProps & { g: Re
 
   const row = (r: Row) => {
     const body = <>{r.g ? r.title : <Rich text={r.title} />}
-      <small>{r.t ? dur(minutesLeft(r.t)) : `${from(r)}${r.end > r.at ? `, until ${clock(r.end)}` : ''}`}{r.t?.due && <span className={r.end > r.t.due ? 'warn' : ''}>, {r.end > r.t.due ? 'ends after its deadline' : dueText(r.t.due, now).toLowerCase()}</span>}{r.clash && <span className="warn">, overlaps something</span>}</small>
+      {(!r.t || r.t.due || r.clash) && <small>{!r.t ? `${from(r)}${r.end > r.at ? `, until ${clock(r.end)}` : ''}` : r.t.due ? <span className={r.at >= r.t.due ? 'warn' : ''}>{r.at >= r.t.due ? 'After its deadline' : dueText(r.t.due, now)}</span> : ''}{r.clash && <span className="warn">{!r.t || r.t.due ? ', overlaps something' : 'Overlaps something'}</span>}</small>}
       {r.t && <TagLine t={r.t} />}</>;
     return <div className={`card line todo ${r.t ? '' : 'fixed'}`} key={r.id}>
       {r.t ? <Check t={r.t} a={a} /> : <span className="mark"><TabIcon name={r.r ? 'remind' : 'calendar'} /></span>}
       {r.t ? <button className="when-at" aria-label={`Change time, ${clock(r.at)}: ${plain(r.title)}`} onClick={() => setTiming(r.id)}>{clock(r.at)}</button> : <time className="when-at">{clock(r.at)}</time>}
       {r.g ? <div className="title grow">{body}</div> : <button className="title grow" onClick={look(r)}>{body}</button>}
-      {r.t && <button className="btn square small" aria-label={`Start ${plain(r.title)}`} title="Start 15 minutes" onClick={() => a.start(r.t!)}><Icon name="play" /></button>}
+      {r.t && <button className="btn square small" aria-label={`Start ${plain(r.title)}`} title="Start" onClick={() => a.start(r.t!)}><Icon name="play" /></button>}
       {r.r && <button className="btn small" aria-label={`Done: ${plain(r.title)}`} onClick={() => a.finishRepeat(r.r!)}>Done</button>}
     </div>;
   };
@@ -84,13 +84,13 @@ export function Today({ v, now, a, go, g, d, add, wider }: ScreenProps & { g: Re
             <div className="tag"><i />Up next</div>
             <b className="count-in">{away(next.at, now)}</b>
             {next.g ? <h2>{next.title}</h2> : <button className="open" onClick={look(next)}><h2><Rich text={next.title} /></h2></button>}
-            <p>{at(next.at, now)}{next.t ? `, needs about ${dur(minutesLeft(next.t))}` : next.end > next.at ? ` to ${clock(next.end)}, ${from(next)}` : `, ${from(next)}`}</p>
+            <p>{at(next.at, now)}{next.t ? '' : next.end > next.at ? ` to ${clock(next.end)}, ${from(next)}` : `, ${from(next)}`}</p>
             {next.t && <div className="row">
               <button className="btn grow green" onClick={() => a.start(next.t!)}><Icon name="play" />Start</button>
               <button className="btn" onClick={() => a.done(next.t!)}><Icon name="done" />Done</button>
               <button className="btn" aria-label="Move it 30 minutes later" onClick={() => a.setAt(next.t!, Math.max(next.at, Math.ceil(now / (5 * MIN)) * 5 * MIN) + 30 * MIN)}>+30m</button>
             </div>}
-            {filler && <button className="fill" onClick={() => a.setAt(filler.t, Math.ceil(now / (5 * MIN)) * 5 * MIN)}>{dur(gap)} free before that. Fit in <b><Rich text={filler.t.title} /></b>, {dur(minutesLeft(filler.t))}?</button>}
+            {filler && <button className="fill" onClick={() => a.setAt(filler.t, Math.ceil(now / (5 * MIN)) * 5 * MIN)}>{dur(gap)} free before that. Fit in <b><Rich text={filler.t.title} /></b>?</button>}
           </section>
         ) : (
           <section className="card hero"><h2>{open.length ? 'Nothing has a time yet' : 'A clear day'}</h2><p>{open.length ? 'Give a few tasks a time and they will line up here, soonest first.' : 'Add something small and give it a time.'}</p></section>
@@ -118,8 +118,8 @@ export function Today({ v, now, a, go, g, d, add, wider }: ScreenProps & { g: Re
       <div className="stack">
         {d.need.length > 0 && <section>
           <h3>Needs a time <small>Most pressing first</small></h3>
-          <div className="list">{d.need.slice(0, 6).map(({ t, why, late }) => { const x = nextFree(minutesLeft(t), now, d.busy); return (
-            <div className="card line todo" key={t.id}><Check t={t} a={a} /><button className="title grow" onClick={() => a.setForm({ task: t })}><Rich text={t.title} /><small className={late ? 'warn' : ''}>{why}, {dur(minutesLeft(t))}</small></button>
+          <div className="list">{d.need.slice(0, 6).map(({ t, why, late }) => { const x = nextFree(room(t, now), now, d.busy); return (
+            <div className="card line todo" key={t.id}><Check t={t} a={a} /><button className="title grow" onClick={() => a.setForm({ task: t })}><Rich text={t.title} /><small className={late ? 'warn' : ''}>{why}</small></button>
               {x && <button className="btn small give" aria-label={`Plan ${plain(t.title)} at ${at(x, now)}`} onClick={() => a.setAt(t, x)}><Icon name="plus" />{clock(x)}</button>}
               <button className="mini" aria-label={`Choose a time for ${plain(t.title)}`} onClick={() => setTiming(t.id)}><Icon name="now" /></button></div>); })}</div>
         </section>}

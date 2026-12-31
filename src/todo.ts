@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import type { FixedEvent, Repeat, Task } from './types';
 import type { Busy } from './busy';
 import { hours } from './busy';
-import { isRunning, minutesLeft, pickUp, startOfDay, type views } from './logic';
+import { isRunning, pickUp, room, startOfDay, type views } from './logic';
 import { endOf } from './slots';
 
 const MIN = 60_000, HOUR = 60 * MIN, KEY = 'now.todoSlots';
@@ -54,14 +54,14 @@ export function todo(v: ReturnType<typeof views>, google: Busy[], now: number, s
   const end = now + DAY, mine = [...v.priority, ...v.stored].filter((t) => t.at && !isRunning(t));
   const late = mine.filter((t) => t.at! + GRACE < now).sort((a, b) => a.at! - b.at!);
   const rows: Row[] = [
-    ...mine.filter((t) => t.at! + GRACE >= now && t.at! < end).map((t) => ({ id: t.id, at: t.at!, end: t.at! + minutesLeft(t) * MIN, title: t.title, t })),
+    ...mine.filter((t) => t.at! + GRACE >= now && t.at! < end).map((t) => ({ id: t.id, at: t.at!, end: t.at! + room(t, now) * MIN, title: t.title, t })),
     ...v.meetings.filter((e) => !e.allDay && e.at < end).map((e) => ({ id: e.id, at: e.at, end: endOf(e), title: e.title, e })),
     ...google.filter((b) => !b.allDay && !b.free && b.end > now && b.at < end).map((b) => ({ id: b.id, at: b.at, end: b.end, title: b.title, g: b })),
     ...v.repeats.filter((r) => r.next > now && r.next < end).map((r) => ({ id: r.id, at: r.next, end: r.next, title: r.title, r })),
   ].sort((a, b) => a.at - b.at || a.end - b.end);
   for (const r of rows) if (r.t) r.clash = rows.some((o) => o !== r && o.at < r.end && r.at < o.end);
   const busy: Span[] = rows.filter((r) => r.end > r.at).map((r) => [r.at, r.end]);
-  if (v.running) busy.push([now, now + minutesLeft(v.running) * MIN]);
+  if (v.running) busy.push([now, now + room(v.running, now) * MIN]);
   const spare = open(windows(now), busy), edges = [...split, 24];
   const parts: Part[] = edges.map((h, n) => {
     const from = n ? now + edges[n - 1] * HOUR : now, to = now + h * HOUR;
@@ -87,7 +87,7 @@ export function todo(v: ReturnType<typeof views>, google: Busy[], now: number, s
 export function planDay(list: Task[], d: Todo, now: number) {
   const busy = [...d.busy], out: { t: Task; at: number }[] = [];
   for (const t of list) {
-    const need = minutesLeft(t), at = nextFree(need, now, busy);
+    const need = room(t, now), at = nextFree(need, now, busy);
     if (at === null) continue;
     out.push({ t, at });
     busy.push([at, at + (need + 10) * MIN]);

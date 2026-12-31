@@ -1,5 +1,6 @@
 /** Newest first. Add an entry whenever the version in package.json changes. */
 export const CHANGES: [string, string[]][] = [
+  ['4.1.0', ['Now holds everything: Priority on top, every other task below', 'Priority holds five tasks, or any number you set in Settings', 'How long is asked when you start a task, not when you add it', 'A task has one date and time, with a tick when it is a deadline', 'Done is now Report, with open tasks by tag', 'The Chart is now part of Tags, as four built-in tags', 'A Spark you keep stays in the list for a week', 'Your own tags can be deleted once no open task uses them']],
   ['4.0.0', ['Now and Parked are one tab, and so are To Do and Calendar', 'New Notes tab for loose thoughts. Notes are deleted after 30 days unless you keep them', 'Spark replaces News: an idea from someone worth learning from, new every hour', 'What matters most is highlighted at the top of each tab']],
   ['3.7.0', ['The timer is now a garden: the sun crosses the sky as you work, and every 15 minutes grows a flower']],
   ['3.6.0', ['New To Do tab: your next 24 hours, split into slots you choose', 'Plan my day finds a free time for each task', 'Style titles with bold, italic, strikethrough and code', 'Stored is now called Parked, and every tab has its own coloured icon']],

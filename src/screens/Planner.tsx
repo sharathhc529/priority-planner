@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { ScreenProps } from '../App';
 import { taken, useBusy, type GoogleCals } from '../busy';
-import { MAX_PRIORITY } from '../logic';
+import { limit } from '../limit';
 import { nextFree, todo, useSplits } from '../todo';
 import { Header } from '../Header';
 import { Ahead } from './Ahead';
@@ -27,7 +27,7 @@ export function PlannerScreen({ google, ...p }: ScreenProps & { google: GoogleCa
     if (!document.startViewTransition || matchMedia('(prefers-reduced-motion:reduce)').matches) { change(); return end(); }
     document.startViewTransition(change).finished.then(end, end);
   };
-  const add = (x: number | null) => a.setForm({ dest: v.priority.length < MAX_PRIORITY ? 'priority' : 'stored', at: x ?? undefined });
+  const add = (x: number | null) => a.setForm({ dest: v.priority.length < limit() ? 'priority' : 'stored', at: x ?? undefined });
   const left = d.rows.filter((r) => r.t).length + d.late.length + (v.running ? 1 : 0);
   return <>
     <Header icon="todo" title="To Do" sub={look === 'today' ? `${d.doneToday.length} done today, ${left} to go` : look === 'ahead' ? 'What fills your next 30 days' : 'Everything with a date'} settings={openBell}

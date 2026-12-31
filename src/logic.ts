@@ -2,8 +2,10 @@ import type { FixedEvent, Item, Quad, Repeat, Slots, Task, Note } from './types'
 import { isNote } from './note';
 import { needsYou } from './repeat';
 
-export const MAX_PRIORITY = 3;
+/** One flower in the garden, in minutes. */
 export const BLOCK = 15;
+/** Room kept in the day's plan for a task that has never been started. */
+const ROOM = 30;
 const MIN = 60_000;
 
 export const startOfDay = (t: number) => new Date(t).setHours(0, 0, 0, 0);
@@ -14,12 +16,12 @@ export const isRepeat = (i: Item): i is Repeat => i.type === 'repeat';
 export const isSlots = (i: Item): i is Slots => i.type === 'slots';
 export const isEvent = (i: Item): i is FixedEvent => i.type === 'event';
 
-/** Sort key: where it was dragged to, or oldest first in Priority and newest first in Parked. */
+/** Sort key: where it was dragged to, or oldest first in Priority and newest first in the rest. */
 export const place = (t: Task | Note) => t.pos ?? (t.type === 'note' ? -t.createdAt : t.status === 'priority' ? t.createdAt : -t.updatedAt);
 /** A sort key that falls between two neighbours. */
 export const between = (a: Task | Note | null, b: Task | Note | null) => (a && b ? (place(a) + place(b)) / 2 : a ? place(a) + 60_000 : b ? place(b) - 60_000 : 0);
 
-/** Where a task sits on the chart: the chosen box, or one worked out from its list and deadline. */
+/** Which built-in tag a task has: the chosen one, or one worked out from its list and deadline. */
 export const quadOf = (t: Task, now: number): Quad => {
   if (t.quad) return t.quad;
   const urgent = t.due !== null && t.due - now < 48 * 60 * MIN;
@@ -34,12 +36,10 @@ export const blockLeft = (t: Task, now: number) => (t.run ? t.run.minutes * MIN 
 export const pauseRun = (t: Task, now: number): Task => (isRunning(t) ? (blockLeft(t, now) > 0 ? { ...t, run: { ...t.run!, held: used(t, now) } } : stopRun(t, now)) : t);
 
 export const minutesDone = (t: Task) => t.blocks.reduce((n, b) => n + b.min, 0);
-/** Share of the estimate already worked, from 0 to 100. A running block counts as it goes. */
-export const progress = (t: Task, now: number) => {
-  return Math.min(100, Math.round(((minutesDone(t) + used(t, now) / MIN) / Math.max(1, t.minutes)) * 100));
-};
-/** Time still needed. Never below one block, so an overrun task still asks for a real slot. */
-export const minutesLeft = (t: Task) => Math.max(Math.min(BLOCK, t.minutes), t.minutes - minutesDone(t));
+/** How far the block under way has got, from 0 to 100. */
+export const progress = (t: Task, now: number) => (t.run ? Math.min(100, Math.round(used(t, now) / (t.run.minutes * MIN) * 100)) : 0);
+/** Room to keep for a task in the day's plan: the rest of a block that has begun, or the length used last. */
+export const room = (t: Task, now: number) => (t.run ? Math.max(1, Math.ceil(blockLeft(t, now) / MIN)) : t.minutes);
 
 /** How many of these moments fell on each of the last days, today last. */
 export function lastDays(times: number[], count: number, now: number) {
@@ -57,13 +57,12 @@ export function pickUp(v: ReturnType<typeof views>, now: number): Pick[] {
   const due = open.filter((t) => t.due).sort((a, b) => a.due! - b.due!);
   take(due.filter((t) => t.due! <= now), (t) => dueText(t.due!, now), true);
   take(due.filter((t) => startOfDay(t.due!) === startOfDay(now)), (t) => dueText(t.due!, now), true);
-  take(v.paused, (t) => `Already started, ${dur(minutesDone(t))} of ${dur(t.minutes)} done`);
-  // Priority keeps its own order, with whatever fits before the next meeting first.
-  const idle = v.priority.filter((t) => !isRunning(t)), gap = v.events[0] ? (v.events[0].at - now) / MIN : Infinity;
-  take(idle.filter((t) => minutesLeft(t) <= gap), (t) => (t.due ? dueText(t.due, now) : gap < Infinity ? 'In Priority, fits in your gap' : 'In Priority'));
+  take(v.paused, (t) => (minutesDone(t) ? `Already started, ${dur(minutesDone(t))} worked` : 'Already started'));
+  // Priority keeps its own order.
+  const idle = v.priority.filter((t) => !isRunning(t));
   take(idle, (t) => (t.due ? dueText(t.due, now) : 'In Priority'));
   take(due.filter((t) => t.due! - now < 3 * 1440 * MIN), (t) => dueText(t.due!, now));
-  take([...v.stored].sort((a, b) => a.updatedAt - b.updatedAt), (t) => { const d = age(t.updatedAt, now); return d === 'parked today' ? 'Parked today' : `Parked for ${d}`; });
+  take([...v.stored].sort((a, b) => a.updatedAt - b.updatedAt), (t) => { const d = age(t.updatedAt, now); return d === 'today' ? 'Next on your list' : `Waiting for ${d}`; });
   return out;
 }
 
@@ -77,7 +76,7 @@ export function views(items: Item[], now: number) {
   const meetings = allEvents.filter((e) => (e.end ?? e.at) > now);
   const events = meetings.filter((e) => e.at > now && !e.allDay && startOfDay(e.at) === today);
   const soon = meetings.filter((e) => startOfDay(e.at) <= today), coming = meetings.filter((e) => startOfDay(e.at) > today).slice(0, 3);
-  // Parked tasks have deadlines too, and must not pass unseen.
+  // Tasks outside Priority have deadlines too, and must not pass unseen.
   const dueSoon = tasks.filter((t) => t.status !== 'done' && t.due && startOfDay(t.due) <= today);
   const repeats = live.filter(isRepeat).filter((r) => !r.doneAt).sort((a, b) => a.next - b.next);
   // On the dashboard once their reminding has begun.
@@ -110,16 +109,6 @@ export function views(items: Item[], now: number) {
   };
 }
 
-/** Picks what to do next: tasks that fit before the next fixed event, soonest deadline first, then the order they were dragged into. */
-export function suggest(priority: Task[], events: FixedEvent[], now: number, skip = 0) {
-  const gap = events[0] ? Math.floor((events[0].at - now) / MIN) : null;
-  const idle = priority.filter((t) => !isRunning(t));
-  const fits = (t: Task) => gap === null || minutesLeft(t) <= gap;
-  const order = [...idle.filter(fits).sort((a, b) => (a.due === b.due ? place(a) - place(b) : (a.due ?? Infinity) - (b.due ?? Infinity))), ...idle.filter((t) => !fits(t)).sort((a, b) => minutesLeft(a) - minutesLeft(b))];
-  const task = order.length ? order[skip % order.length] : null;
-  return { task, gap, next: events[0] ?? null, fits: task ? fits(task) : false, count: order.length };
-}
-
 /** Ends the running block and records it. Under a minute doesn't count as a block. */
 export function stopRun(t: Task, now: number): Task {
   if (!t.run) return t;
@@ -131,7 +120,6 @@ export const dur = (m: number) => {
   const h = Math.floor(m / 60), r = Math.round(m % 60);
   return h ? (r ? `${h}h ${r}m` : `${h}h`) : `${r}m`;
 };
-export const about = (t: Task) => `About ${minutesLeft(t) < 60 ? `${minutesLeft(t)} min` : dur(minutesLeft(t))}`;
 export const clock = (t: number) => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).toLowerCase();
 export const heading = (t: number) =>
   `${new Date(t).toLocaleDateString('en-GB', { weekday: 'long' })}, ${new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).toLowerCase()}`;
@@ -148,13 +136,13 @@ export function dayText(t: number, now: number) {
 }
 export function age(t: number, now: number) {
   const d = Math.round((startOfDay(now) - startOfDay(t)) / 86_400_000);
-  if (d < 1) return 'parked today';
+  if (d < 1) return 'today';
   if (d < 14) return `${d} day${d > 1 ? 's' : ''}`;
   return d < 60 ? `${Math.floor(d / 7)} weeks` : `${Math.floor(d / 30)} months`;
 }
 
 export const newTask = (p: Partial<Task> & { title: string }, now = Date.now()): Task => ({
-  id: crypto.randomUUID(), type: 'task', status: 'stored', kind: 'reminder', minutes: BLOCK, due: null,
+  id: crypto.randomUUID(), type: 'task', status: 'stored', kind: 'reminder', minutes: ROOM, due: null,
   doneAt: null, blocks: [], run: null, createdAt: now, updatedAt: now, deletedAt: null, ...p,
 });
 export const newEvent = (title: string, at: number, now = Date.now()): FixedEvent => ({
