@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Access } from './google';
-import type { FixedEvent } from './types';
-import { startOfDay } from './logic';
-import { canFind } from './news';
+import type { FixedEvent, Task } from './types';
+import { minutesLeft, startOfDay } from './logic';
 import { endOf } from './slots';
 
 /** The person's own Google calendars, from one account or several, read only, for the next 30 days. Kept on this device and nowhere else. */
 export interface Cal { id: string; name: string; color: string; on: boolean }
-export interface Busy { id: string; cal: string; title: string; at: number; end: number; allDay?: boolean; free?: boolean; maybe?: boolean; place?: string; link?: string; uid?: string; color?: string; mine?: FixedEvent }
+export interface Busy { id: string; cal: string; title: string; at: number; end: number; allDay?: boolean; free?: boolean; maybe?: boolean; place?: string; link?: string; uid?: string; color?: string; mine?: FixedEvent; task?: Task }
 /** An account, or one calendar added by its link. The link is a secret, so it is kept with this and never in a backup. */
 export interface Linked { url?: string; email: string; at: number; cals: Cal[]; list: Busy[] }
 export interface Saved { who: string; accounts: Linked[] }
@@ -31,6 +30,7 @@ export const addDays = (t: number, n: number) => { const d = new Date(startOfDay
 const localDate = (s: string) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).getTime(); };
 
 const FINDER = import.meta.env.VITE_FEEDBACK_URL as string | undefined;
+const canFind = Boolean(FINDER?.startsWith('https://script.google.com/'));
 /** The same three kinds of address the script agrees to open. */
 const LINKS = [/^https:\/\/calendar\.google\.com\/calendar\/ical\/[^\s?#\\]+\.ics$/, /^https:\/\/outlook\.(live|office|office365)\.com\/owa\/+calendar\/[^\s?#\\]+\.ics$/i, /^https:\/\/p\d{1,3}-(caldav|calendars?)\.icloud\.com\/published\/2\/[\w-]+$/];
 /** Tidies a pasted link, or says what is wrong with it. */
@@ -200,6 +200,9 @@ export type Part = Busy & { from: number; to: number; lane: number; lanes: numbe
 export interface Day { day: number; parts: Part[]; flags: Busy[]; full: boolean; booked: number; open: [number, number][]; start: number; stop: number }
 
 export const own = (e: FixedEvent): Busy => ({ id: e.id, cal: 'app', title: e.title, at: e.at, end: endOf(e), color: MINE, mine: e, ...(e.allDay ? { allDay: true, free: true } : {}), ...(e.place ? { place: e.place } : {}) });
+
+/** A task with its time from Today, so the 30 days know about it too. */
+export const planned = (t: Task): Busy => ({ id: t.id, cal: 'task', title: t.title, at: t.at!, end: t.at! + minutesLeft(t) * 60_000, color: '#3E7A55', task: t });
 
 /** Joins times that touch or overlap. */
 const join = (l: [number, number][]) => [...l].sort((a, b) => a[0] - b[0]).reduce<[number, number][]>((out, [a, b]) => { const p = out.at(-1); if (p && a <= p[1]) p[1] = Math.max(p[1], b); else out.push([a, b]); return out; }, []);

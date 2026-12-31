@@ -16,7 +16,10 @@ const ART = {
   done: <><circle cx="12" cy="12" r="9.2" fill="#2F9E5B" stroke="#1E7541" /><path d="M7.7 12.3l3 3 5.7-6.2" stroke="#fff" strokeWidth="2.4" /></>,
   // Four boxes, as on the chart itself.
   chart: <><rect x="3" y="3" width="8" height="8" rx="2" fill="#F0644C" stroke="#B2341E" /><rect x="13" y="3" width="8" height="8" rx="2" fill="#6FBF8B" stroke="#2C7A4B" /><rect x="3" y="13" width="8" height="8" rx="2" fill="#F7BE3B" stroke="#A86F00" /><rect x="13" y="13" width="8" height="8" rx="2" fill="#C9CFCA" stroke="#717A73" /></>,
-  news: <><path d="M3 5h14v13.8a1.8 1.8 0 001.8 1.8H5.4A2.4 2.4 0 013 18.2z" fill="#D3EEF1" stroke="#0E7580" /><path d="M17 9.5h4v9.3a1.8 1.8 0 01-4 0z" fill="#7CC7CF" stroke="#0E7580" /><path d="M6 8h4v3.6H6z" fill="#0E7580" stroke="#0E7580" strokeWidth="1" /><path d="M12.5 8.4h1.8M12.5 11.4h1.8M6.2 14.4h8M6.2 17.4h8" stroke="#0E7580" /></>,
+// A lit bulb.
+  spark: <><circle cx="12" cy="10" r="9" fill="#FFE9A8" stroke="none" /><path d="M8.9 15.6c-1.9-1.3-3-3.2-3-5.5a6.1 6.1 0 0112.2 0c0 2.3-1.1 4.2-3 5.5v1.6H8.9z" fill="#F9B233" stroke="#A8590A" /><path d="M9.4 20h5.2" stroke="#A8590A" strokeWidth="2.2" /><path d="M10.4 10.6l1.6 1.6 1.6-1.6" stroke="#A8590A" /></>,
+  // A note with its corner turned.
+  notes: <><path d="M3.5 5.3A1.8 1.8 0 015.3 3.5h13.4a1.8 1.8 0 011.8 1.8v9.2l-6 6H5.3a1.8 1.8 0 01-1.8-1.8z" fill="#FFE07A" stroke="#A37400" /><path d="M20.5 14.5h-4.2a1.8 1.8 0 00-1.8 1.8v4.2z" fill="#FFF6D6" stroke="#A37400" /><path d="M7.3 8.3h9.2M7.3 12h5.6" stroke="#A37400" /></>,
   more: <><circle cx="6.5" cy="6.5" r="3" fill="#F7BE3B" /><circle cx="17.5" cy="6.5" r="3" fill="#F0644C" /><circle cx="6.5" cy="17.5" r="3" fill="#2F6FDB" /><circle cx="17.5" cy="17.5" r="3" fill="#2F9E5B" /></>,
 } satisfies Record<string, ReactNode>;
 export type Art = keyof typeof ART;

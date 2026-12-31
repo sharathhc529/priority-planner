@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import type { Actions, ScreenProps } from '../App';
 import type { Task } from '../types';
-import { taken, useBusy, type GoogleCals } from '../busy';
-import { clock, dueText, dur, MAX_PRIORITY, minutesLeft, startOfDay, toField } from '../logic';
-import { DAY, nextAt, nextFree, planDay, todo, useSplits, type Row, type Todo } from '../todo';
-import { Header } from '../Header';
+import { hours, own, plan, planned, taken, type Busy, type useBusy } from '../busy';
+import { Keybits } from '../Keybits';
+import { Axis, rule, Strip } from './Ahead';
+import { clock, dueText, dur, minutesLeft, startOfDay, toField } from '../logic';
+import { DAY, nextAt, nextFree, planDay, type Row, type Todo } from '../todo';
 import { TabIcon } from '../TabIcon';
 import { Icon } from '../Icon';
 import { plain, Rich } from '../Rich';
@@ -39,16 +40,17 @@ function TimeSheet({ t, d, now, a, close }: { t: Task; d: Todo; now: number; a: 
   );
 }
 
-export function TodoScreen({ v, now, a, openBell, google }: ScreenProps & { google: GoogleCals }) {
-  const split = useSplits(), g = useBusy(google), d = todo(v, taken(g.accounts), now, split);
+/** The next 24 hours in slots, with what matters most on top. */
+export function Today({ v, now, a, go, g, d, add, wider }: ScreenProps & { g: ReturnType<typeof useBusy>; d: Todo; add: (at: number | null) => void; wider: () => void }) {
   const [timing, setTiming] = useState<string | null>(null), [slots, setSlots] = useState(false);
   const open = [...v.priority, ...v.stored], sheet = open.find((t) => t.id === timing);
   const cals = g.accounts.flatMap((x) => x.cals), next = v.running ? undefined : d.rows[0];
   // Before anything is planned, the most pressing few are offered.
   const ripe = d.ripe.length ? d.ripe : d.rows.length ? [] : d.need.slice(0, 3).map((p) => p.t);
   const gap = next ? Math.floor((next.at - now) / MIN) : 0, filler = !v.running && gap >= 15 ? d.need.find((p) => minutesLeft(p.t) <= gap - 5) : undefined;
-  const add = (x: number | null) => a.setForm({ dest: v.priority.length < MAX_PRIORITY ? 'priority' : 'stored', at: x ?? undefined });
-  const left = d.rows.filter((r) => r.t).length + d.late.length + (v.running ? 1 : 0), done = d.doneToday.length;
+  const colour = (b: Busy) => b.color ?? cals.find((c) => c.id === b.cal)?.color ?? '#646A62';
+  const day = plan([...v.allEvents.map(own), ...open.filter((t) => t.at && t.at + 15 * MIN > now).map(planned), ...taken(g.accounts)], now, hours())[0], ruler = rule([day], hours());
+  const clash = d.rows.filter((r) => r.clash), late = d.owed.length;
   const from = (r: Row) => (r.e ? 'Event' : r.r ? 'Reminder' : cals.find((c) => c.id === r.g?.cal)?.name ?? 'Google Calendar');
   const look = (r: Row) => () => (r.t ? a.setForm({ task: r.t }) : r.e ? a.setPlan({ was: r.e }) : r.r && a.setRemind({ item: r.r }));
 
@@ -66,10 +68,13 @@ export function TodoScreen({ v, now, a, openBell, google }: ScreenProps & { goog
   };
 
   return <>
-    <Header icon="todo" title="To Do" sub={`${done} done today, ${left} to go`} settings={openBell} add={() => add(nextFree(15, now, d.busy))} />
-    {(done > 0 || d.rows.length + d.late.length > 0) && <div className="trail" aria-hidden="true">
-      {d.doneToday.slice(-12).map((t) => <i key={t.id} className="did" />)}{v.running && <i className="live" />}{d.late.slice(0, 6).map((t) => <i key={t.id} className="missed" />)}{d.rows.slice(0, 16).map((r) => <i key={r.id} className={r.t ? '' : 'stop'} />)}
-    </div>}
+    <button className="card ribbon" aria-label="Today, hour by hour. Open the next 30 days" onClick={wider}><Axis r={ruler} /><Strip d={day} r={ruler} now={now} colour={colour} /></button>
+    <Keybits list={[
+      d.due[0] && { key: 'due', tone: 'red', big: `Due ${clock(d.due[0].due!)}`, text: plain(d.due[0].title), open: () => a.setForm({ task: d.due[0] }) },
+      clash.length > 0 && { key: 'clash', tone: 'red', big: 'Overlap', text: `${clock(clash[0].at)}, ${plain(clash[0].title)}`, open: () => setTiming(clash[0].id) },
+      late > 0 && { key: 'owed', tone: 'amber', big: `${late} reminder${late > 1 ? 's' : ''}`, text: 'past the date', open: () => go('remind') },
+      d.longest && d.longest[1] - d.longest[0] >= 30 * MIN && { key: 'gap', tone: 'green', big: `${dur(Math.floor((d.longest[1] - d.longest[0]) / MIN))} free`, text: `from ${at(d.longest[0], now)}`, open: () => add(Math.ceil(d.longest![0] / (5 * MIN)) * 5 * MIN) },
+    ]} />
     {d.wholeDay.length > 0 && <p className="note">All day: {d.wholeDay.map((t) => plain(t)).join(', ')}</p>}
 
     <div className="split">

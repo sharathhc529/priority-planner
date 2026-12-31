@@ -12,7 +12,7 @@ export interface Alert { key: string; at: number; title: string; body: string; /
 export function alertsFor(items: Item[], now = Date.now()): Alert[] {
   const out: Alert[] = [];
   for (const i of items) {
-    if (i.deletedAt || i.type === 'slots') continue;
+    if (i.deletedAt || i.type === 'slots' || i.type === 'note') continue;
     const name = plain(i.title);
     if (isEvent(i) && i.allDay) {
       const eight = new Date(i.at).setHours(8, 0, 0, 0), eve = new Date(eight).setDate(new Date(eight).getDate() - 1);

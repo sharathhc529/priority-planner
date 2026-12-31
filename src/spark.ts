@@ -84,5 +84,12 @@ export function picture(id: string, spark: number) {
   // Neighbouring numbers get different scenes.
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${p[0]}"/><stop offset="1" stop-color="${p[1]}"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#${g})"/>${SCENES[(spark * 7 + (seed >>> 8)) % SCENES.length](r, p)}</svg>`;
 }
+/** One scene for an idea. A second scene can borrow the first one's colours. */
+export function scene(id: string, which: number, coloursOf = id) {
+  const seed = seedOf(id), p = PALETTES[seedOf(coloursOf) % PALETTES.length], g = `i${seed}`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${p[0]}"/><stop offset="1" stop-color="${p[1]}"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#${g})"/>${SCENES[which % SCENES.length](dice(seed), p)}</svg>`;
+}
+/** The darkest of an idea's colours, for the words to sit on. */
+export const shade = (id: string) => PALETTES[seedOf(id) % PALETTES.length][3];
 export const wordsFor = (id: string, spark?: number | null) => WORDS[(spark ?? seedOf(id)) % WORDS.length];
 export const sparkOf = (id: string, spark?: number | null) => spark ?? seedOf(id) % WORDS.length;

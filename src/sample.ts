@@ -1,4 +1,5 @@
 import type { Item } from './types';
+import { newNote } from './note';
 import { newEvent, newRepeat, newSlots, newTask, startOfDay } from './logic';
 
 /** Example tasks for the preview build, timed around the moment it is opened. */
@@ -23,5 +24,6 @@ export function sample(): Item[] {
     ...([['LIC premium', 9, 'year', 15, '₹12,400'], ['Emission test', -2, 'half', 15, null], ['RD instalment', 6, 'month', 3, '₹5,000'], ['Vehicle insurance', 74, 'year', 28, null], ['FD maturity', 131, 'once', 7, '₹1,00,000']] as const)
       .map(([title, days, every, before, amount]) => { const d = new Date(startOfDay(now)); d.setDate(d.getDate() + days); d.setHours(9); const ago = title === 'RD instalment' ? [24, 55, 87] : title === 'LIC premium' ? [358] : []; return newRepeat({ title, next: d.getTime(), every, before, amount, log: ago.map((n, i) => ({ at: now - n * day, due: d.getTime() - (title === 'LIC premium' ? 365 : 31 * (i + 1) - 1) * day, amount })).reverse() }); }),
   ];
+  ([['Trip ideas\nHampi in winter\nCoorg with the family\nAsk about the *night train*', 'mint', 1], ['A small app that reads old handwritten notes?', 'sky', 4], ['Things to ask the bank\nRate for a longer deposit\nNominee on the old account', 'butter', 9], ['Gift for Amma: silk or a good radio', 'rose', 25], ['“Release owner” idea: one page, every Friday', 'lilac', 2]] as const).forEach(([t, c, ago]) => list.push(newNote(t, c, now - ago * day)));
   return list.map((i, n) => ({ ...i, id: `sample-${n}` }));
 }
