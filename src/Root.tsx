@@ -74,7 +74,7 @@ function CloudRoot() {
     <main className="gate">
       <h1>Priority Planner</h1>
       {cloud && user === null ? <>
-        <p>Three priorities at a time, one 15-minute block at a time.</p>
+        <p>A few priorities at a time, one block of work at a time.</p>
         <button className="btn green" disabled={busy} onClick={() => void signIn()}>{busy ? 'Signing in…' : 'Continue with Google'}</button>
         <small>Your tasks are saved in your own Google Drive, for all your devices. <b>Your name and email are shared with the person who runs this app</b>, so they can see who uses it. Your tasks are not.</small>
         <button className="btn" onClick={() => beGuest(true)}>Use as a guest</button>

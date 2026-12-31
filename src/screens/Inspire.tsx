@@ -21,6 +21,8 @@ function IdeaCard({ i }: { i: Idea }) {
   </figure>;
 }
 
+const left = (ms: number) => { const d = Math.ceil(ms / 86_400_000); return d > 1 ? `${Math.min(7, d)} days left` : 'last day'; };
+
 export function InspireScreen({ now, a, openBell }: ScreenProps) {
   const s = useIdea(now), { idea } = s, [adding, setAdding] = useState(false), [say, setSay] = useState(''), [who, setWho] = useState('');
   return <>
@@ -37,8 +39,8 @@ export function InspireScreen({ now, a, openBell }: ScreenProps) {
         <section>
           <h3>Kept {s.kept.length > 0 && <small>{s.kept.length}</small>}</h3>
           <div className="list">
-            {s.kept.map((i) => <div className="card line" key={i.id}><button className="title grow" onClick={() => { s.show(i.id); scrollTo({ top: 0, behavior: 'smooth' }); }}>{i.say ?? i.lesson}<small>{i.who}</small></button>{i.own && <button className="mini" aria-label={`Delete: ${i.say}`} onClick={() => s.drop(i.id)}><Icon name="close" /></button>}</div>)}
-            {!s.kept.length && <p className="empty">Tap Keep on the ones you want to come back to.</p>}
+            {s.kept.map((i) => <div className="card line" key={i.id}><button className="title grow" onClick={() => { s.show(i.id); scrollTo({ top: 0, behavior: 'smooth' }); }}>{i.say ?? i.lesson}<small>{i.who}, {left(s.goes(i.id) - now)}</small></button>{i.own && <button className="mini" aria-label={`Delete: ${i.say}`} onClick={() => s.drop(i.id)}><Icon name="close" /></button>}</div>)}
+            <p className="empty">{s.kept.length ? 'Each one leaves this list a week after you keep it.' : 'Tap Keep on the ones you want to come back to. They stay here for a week.'}</p>
             <button className="dashed" onClick={() => setAdding(true)}><Icon name="plus" />Add a line of your own</button>
           </div>
         </section>

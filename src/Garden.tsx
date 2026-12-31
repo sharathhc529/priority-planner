@@ -1,15 +1,14 @@
 import type { Task } from './types';
-import { BLOCK, minutesDone, used } from './logic';
+import { BLOCK, used } from './logic';
 
 /** Petal, heart, how many petals, and how wide each one is. */
 const FLOWERS = [['#F58A6B', '#FFD98A', 6, 3.1], ['#FFD25E', '#9A5B1E', 10, 2], ['#C9A9F2', '#FFF3C4', 5, 3.6], ['#FFF6EC', '#F7BE3B', 8, 2.4], ['#F7A8C4', '#B23A66', 6, 3.1]] as const;
 const MOST = 12, GROUND = 172;
 const step = (g: number, from: number, to: number) => Math.min(1, Math.max(0, (g - from) / (to - from)));
 
-/** How far each plant has grown. One plant is 15 minutes of the task. */
+/** How far each plant has grown. One plant is 15 minutes of the block, and all are in bloom when it ends. */
 export function plants(t: Task, now: number) {
-  const done = minutesDone(t) + used(t, now) / 60_000, whole = Math.max(t.minutes, minutesDone(t) + (t.run?.minutes ?? 0));
-  const n = Math.max(1, Math.ceil(whole / BLOCK)), grown = Math.min(n, done / BLOCK), at = Math.min(n - 1, Math.floor(grown));
+  const whole = t.run?.minutes ?? BLOCK, n = Math.max(1, Math.ceil(whole / BLOCK)), grown = Math.min(n, used(t, now) / 60_000 / whole * n), at = Math.min(n - 1, Math.floor(grown));
   return { n, at, bloomed: Math.floor(grown + 1e-6), growth: Array.from({ length: n }, (_, i) => Math.min(1, Math.max(0, grown - i))) };
 }
 

@@ -299,3 +299,10 @@ html[data-turn=back]{--way:-1}html[data-turn=on]{--way:1}@keyframes leave{to{opa
 @media(prefers-reduced-motion:reduce){.idea{animation:none}.wall.ready>div{transition:none}}
 html[data-turn] nav{view-transition-name:nav}::view-transition-group(nav){z-index:3}
 .note-card .foot{flex-wrap:wrap}.going h3 .link{min-height:32px}
+.quadname{display:block;width:100%;text-align:left;padding:0 3px;min-height:40px}.quadname h2,.quadname p{padding:0}.quadname p{font-size:12px;color:var(--soft)}.quadname:hover h2{text-decoration:underline}
+.withicon{align-items:center}.withicon span{display:inline-flex;align-items:center;gap:6px}.withicon .icon,.note>.icon{width:16px;height:16px;vertical-align:-3px}.hint.left{text-align:left;margin:0}
+.btn:disabled.quiet{color:var(--mute);text-decoration:none}
+.limit{display:flex;gap:8px;align-items:center}.limit input{width:84px;text-align:center;font-weight:600}.also{font-size:14px}
+.lengths{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.lengths .btn{flex-direction:column;gap:0;min-height:62px;padding:6px}.lengths b{font-size:17px}.lengths small{color:inherit;font-weight:500}
+.lengths+.addtag{display:flex;gap:8px}.lengths+.addtag input{min-width:0}.lengths+.addtag .btn{flex:none}.limit .btn{font-size:22px}.prio{margin-top:14px}
+.sift{display:flex;align-items:center;gap:4px}.sift .chips{flex:1;min-width:0;margin:0;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.sift .chips button{flex:none;padding-inline:12px}.sift .mini{flex:none}

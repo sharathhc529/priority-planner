@@ -16,31 +16,11 @@ export function TaskRow({ t, now, a, handle, meta, strong, bar, plain, mark, chi
   return (
     <div className={`card line ${mark ?? ''}`}>
       {handle}<Check t={t} a={a} strong={strong} />
-      <button className="title grow" onClick={() => a.setForm({ task: t })}><Rich text={t.title} />{meta && <small>{meta}</small>}{!plain && <TagLine t={t} />}{bar && <Progress t={t} now={now} />}</button>
-      {isRunning(t) ? <button className="btn small running" aria-label={`Show the timer for ${words(t.title)}`} onClick={() => a.show('priority')}>Running</button>
+      <button className="title grow" onClick={() => a.setForm({ task: t })}><Rich text={t.title} />{meta && <small>{meta}</small>}{!plain && <TagLine t={t} />}{bar && t.run && <Progress t={t} now={now} />}</button>
+      {isRunning(t) ? <button className="btn small running" aria-label={`Show the timer for ${words(t.title)}`} onClick={() => a.show('now')}>Running</button>
         : left ? <button className="btn small resume" aria-label={`Resume ${words(t.title)}`} onClick={() => a.start(t)}><Icon name="play" />{left}m left</button>
-        : <button className="btn square small" aria-label={`Start ${words(t.title)}`} title="Start 15 minutes" onClick={() => a.start(t)}><Icon name="play" /></button>}
+        : <button className="btn square small" aria-label={`Start ${words(t.title)}`} title="Start" onClick={() => a.start(t)}><Icon name="play" /></button>}
       {children}
-    </div>
-  );
-}
-
-/** Everything that can be done with a task. `get` gives it with any edits, `after` closes the panel. */
-export function TaskActions({ t, a, after, get = () => t }: { t: Task; a: Actions; after: () => void; get?: () => Task }) {
-  const run = (f: (t: Task) => void) => () => { const task = get(); after(); f(task); };
-  if (t.status === 'done') return (
-    <div className="acts two">
-      <button type="button" onClick={run(a.toPriority)}><Icon name="up" />Back to Priority</button>
-      <button type="button" onClick={run(a.restore)}><Icon name="stored" />Back to Parked</button>
-    </div>
-  );
-  return (
-    <div className="acts">
-      {isRunning(t) ? <button type="button" className="main" onClick={run(a.pause)}><Icon name="pause" />Pause</button>
-        : <button type="button" className="main" onClick={run(a.start)}><Icon name="play" />{t.run ? 'Resume' : 'Start'}</button>}
-      <button type="button" onClick={run(a.done)}><Icon name="done" />Done</button>
-      {t.status === 'priority' ? <button type="button" onClick={run(a.toStored)}><Icon name="down" />To Parked</button>
-        : <button type="button" onClick={run(a.toPriority)}><Icon name="up" />To Priority</button>}
     </div>
   );
 }

@@ -11,7 +11,7 @@ export function AboutSheet({ close, up, feedback }: { close: () => void; up: Upd
       <div className="top"><button className="mini" aria-label="Close" onClick={close}><Icon name="close" /></button><b>About</b></div>
       <h2>Priority Planner</h2>
       <p>Version {VERSION}, updated {new Date(BUILT).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
-      <p>Three priorities at a time, one 15-minute block at a time. </p>
+      <p>A few priorities at a time, one block of work at a time. </p>
       {up.next ? <button className="btn green full" onClick={up.install}>Update to {up.next.version}</button>
         : <button className="btn full" disabled={up.checking} onClick={() => void up.check()}>{up.checking ? 'Checking…' : 'Check for a new version'}</button>}
       {up.said && <p role="status">{up.said}</p>}

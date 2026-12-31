@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FixedEvent, Item, Note, Quad, Repeat, Slots, Store, Task } from './types';
-import { between, BLOCK, blockLeft, isRunning, isTask, MAX_PRIORITY, pauseRun, stopRun, views } from './logic';
+import { between, blockLeft, isRunning, isTask, pauseRun, stopRun, views } from './logic';
+import { limit, useLimit } from './limit';
 import { useAlerts, type Alerts } from './alerts';
 import { useUpdate } from './update';
 import { useCalendar, type Calendar } from './calendar';
@@ -9,7 +10,6 @@ import { sampleBusy } from './sampleBusy';
 import { Icon } from './Icon';
 import { TabIcon } from './TabIcon';
 import { NowScreen } from './screens/Now';
-import { PriorityScreen } from './screens/Priority';
 import { TagsScreen } from './screens/Tags';
 import { allTags, forgetTag, has, rememberTag, renameKept, tagsOf, without, withTag } from './tags';
 import { PlannerScreen } from './screens/Planner';
@@ -18,7 +18,6 @@ import { InspireScreen } from './screens/Inspire';
 import { goesAt, isNote } from './note';
 import { clock, startOfDay } from './logic';
 import { plain } from './Rich';
-import { ChartScreen } from './screens/Chart';
 import { pickSpark } from './spark';
 import { SparkMoment } from './Spark';
 import { RemindersScreen } from './screens/Reminders';
@@ -28,8 +27,9 @@ import { SlotForm, SlotSheet } from './screens/SlotSheet';
 import type { Make } from './KindTabs';
 import { MoreSheet } from './screens/MoreSheet';
 import { after, daysTo, longDate, type Every } from './repeat';
-import { DoneScreen } from './screens/Done';
+import { ReportScreen } from './screens/Report';
 import { TaskForm } from './screens/TaskForm';
+import { LengthSheet } from './screens/LengthSheet';
 import { CapSheet } from './screens/CapSheet';
 import { VERSION } from './about';
 import type { Access } from './google';
@@ -40,16 +40,19 @@ import { AlertSheet } from './screens/AlertSheet';
 import type { DriveStore } from './screens/DriveCard';
 import { DataSheet } from './screens/DataSheet';
 
-const TABS = [['now', 'Now'], ['todo', 'To Do'], ['priority', 'Priority'], ['remind', 'Reminders'], ['notes', 'Notes'], ['tags', 'Tags'], ['done', 'Done'], ['chart', 'Chart'], ['spark', 'Spark']] as const;
+const TABS = [['now', 'Now'], ['todo', 'To Do'], ['remind', 'Reminders'], ['notes', 'Notes'], ['tags', 'Tags'], ['report', 'Report'], ['spark', 'Spark']] as const;
 /** Tabs that became part of another. Old links still arrive. */
-const MOVED: Record<string, Tab> = { '#doing': 'priority', '#parked': 'now', '#stored': 'now', '#calendar': 'todo', '#news': 'spark' };
+const MOVED: Record<string, Tab> = { '#doing': 'now', '#priority': 'now', '#chart': 'tags', '#done': 'report', '#parked': 'now', '#stored': 'now', '#waiting': 'now', '#calendar': 'todo', '#news': 'spark' };
 /** On a phone, the rest sit under More. */
 const BAR = 5;
 export type Tab = (typeof TABS)[number][0];
-/** Somewhere to go: a tab, or the Parked list at the foot of Now. */
-export type Place = Tab | 'parked';
+/** Somewhere to go: a tab, or one of the two lists on Now. */
+export type Place = Tab | 'priority' | 'waiting';
+const LISTS: Record<string, string> = { '#priority': 'priority', '#doing': 'priority', '#waiting': 'waiting', '#parked': 'waiting', '#stored': 'waiting' };
+const toList = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+const toTop = () => scrollTo({ top: 0, behavior: 'smooth' });
 export type Actions = ReturnType<typeof useActions>;
-type Form = { title?: string; task?: Task; dest?: 'priority' | 'stored'; tags?: string[]; at?: number } | null;
+type Form = { title?: string; task?: Task; dest?: 'priority' | 'stored'; tags?: string[]; at?: number; quad?: Quad } | null;
 
 const NONE: Item[] = [];
 const QUIET = 'now.noSparks';
@@ -60,6 +63,8 @@ const readTab = (): Tab => TABS.find(([t]) => `#${t}` === location.hash)?.[0] ??
 
 function useActions(items: Item[], store: Store, go: (t: Place) => void) {
   const [form, setForm] = useState<Form>(null);
+  /** The task about to start, while its length is being chosen. */
+  const [length, setLength] = useState<Task | null>(null);
   const [asking, setAsking] = useState<{ t: Task; start?: boolean } | null>(null);
   const [remind, setRemind] = useState<{ item?: Repeat; title?: string; preset?: { title: string; every: Every; before: number } } | null>(null);
   const [plan, setPlan] = useState<{ was?: FixedEvent; title?: string; day?: number; at?: number; end?: number } | null>(null);
@@ -67,7 +72,7 @@ function useActions(items: Item[], store: Store, go: (t: Place) => void) {
   const [nexting, setNexting] = useState<Repeat | null>(null);
   const [moment, setMoment] = useState<Task | null>(null);
   const endMoment = useCallback(() => setMoment(null), []);
-  const [toast, setToast] = useState<{ text: string; undo?: Item[] } | null>(null);
+  const [toast, setToast] = useState<{ text: string; undo?: Item[]; tag?: string } | null>(null);
   /** The note being turned into something. It is let go if the form closes without saving. */
   const growing = useRef<string | null>(null);
   useEffect(() => { if (!form && !plan && !remind && !book && !asking) growing.current = null; }, [form, plan, remind, book, asking]);
@@ -89,7 +94,8 @@ function useActions(items: Item[], store: Store, go: (t: Place) => void) {
     }));
   };
   const top = items.filter(isTask).filter((t) => t.status === 'priority' && !t.deletedAt);
-  const full = (t: Task) => top.filter((x) => x.id !== t.id).length >= MAX_PRIORITY;
+  /** A task already in Priority never needs room, even after the limit was lowered. */
+  const full = (t: Task) => top.length >= limit() && !top.some((x) => x.id === t.id);
   /** Saves with a way back. */
   const change = (text: string, before: Item, after: Item) => { put(after); setToast({ text, undo: [before] }); };
 
@@ -98,32 +104,34 @@ function useActions(items: Item[], store: Store, go: (t: Place) => void) {
     const now = Date.now(), others = top.filter((x) => isRunning(x) && x.id !== t.id && x.id !== out?.id);
     put(...(out ? [out] : []), ...others.map((x) => pauseRun(x, now)),
       // A paused block carries on from where it stopped.
-      { ...t, status: 'priority', doneAt: null, at: t.at && t.at < now ? now : t.at, pos: t.status === 'priority' ? t.pos : null, run: t.run?.held != null ? { ...t.run, startedAt: now - t.run.held, held: null } : { startedAt: now, minutes: BLOCK } });
+      { ...t, status: 'priority', doneAt: null, at: t.at && t.at < now ? now : t.at, pos: t.status === 'priority' ? t.pos : null, run: t.run?.held != null ? { ...t.run, startedAt: now - t.run.held, held: null } : { startedAt: now, minutes: t.minutes } });
     if (others.length) setToast({ text: `“${plain(others[0].title)}” paused` });
-    // Now shows the timer too, so there's no need to leave it.
-    if (!['now', 'todo'].includes(readTab())) go('priority');
+    // Now and To Do show the timer at the top.
+    if (['now', 'todo'].includes(readTab())) toTop(); else go('now');
   };
 
   return {
-    moment, endMoment, remind, setRemind, plan, setPlan, book, setBook, nexting, setNexting, form, setForm, asking, setAsking, toast, setToast, put,
-    /** Every route into Priority comes through here, so the limit of three always holds. */
+    moment, endMoment, remind, setRemind, plan, setPlan, book, setBook, nexting, setNexting, form, setForm, asking, setAsking, length, setLength, toast, setToast, put,
+    /** Every route into Priority checks the limit. */
     save(t: Task) {
       const was = items.find((i) => i.id === t.id);
       // A new task gets a picture and words of its own.
       if (!was && t.spark == null) { t = { ...t, spark: pickSpark(items) }; if (sparksOn()) { setToast(null); setMoment(t); } }
+      // Taken out of Priority in the form: anything running stops and is recorded.
+      if (was && isTask(was) && was.status !== t.status) t = { ...(t.status === 'stored' ? stopRun(t, Date.now()) : t), pos: null };
       if (t.status === 'priority' && full(t)) return setAsking({ t });
       put(t);
       if (was) setToast({ text: 'Saved', undo: [was] });
-      else if (!sparksOn()) setToast({ text: t.status === 'priority' ? 'Added to Priority' : 'Added to Parked' });
+      else if (!sparksOn()) setToast({ text: t.status === 'priority' ? 'Added to Priority' : 'Added' });
     },
     swap(t: Task, out: Task, thenStart?: boolean) {
       const was = items.find((i) => i.id === t.id);
       setAsking(null);
       if (thenStart) begin(t, { ...stopRun(out, Date.now()), status: 'stored', pos: null });
       else put({ ...stopRun(out, Date.now()), status: 'stored', pos: null }, t);
-      setToast({ text: `“${plain(out.title)}” moved to Parked`, undo: [was ?? { ...t, status: 'stored' }, out] });
+      setToast({ text: `“${plain(out.title)}” is out of Priority`, undo: [was ?? { ...t, status: 'stored' }, out] });
     },
-    /** Into Priority from Parked or Done. */
+    /** Into Priority from the rest of the list, or a finished task. */
     toPriority(t: Task) {
       const next: Task = { ...t, status: 'priority', doneAt: null, at: t.status === 'done' ? null : t.at, pos: t.status === 'priority' ? t.pos : null };
       if (full(t)) return setAsking({ t: next });
@@ -135,13 +143,13 @@ function useActions(items: Item[], store: Store, go: (t: Place) => void) {
       if (t) store.put([{ ...t, pos: between(before, after) }]);
     },
     setQuad(t: Task, quad: Quad) { store.put([{ ...t, quad }]); },
-    /** Three is enough. A new task is kept in Parked, and one that was already somewhere stays there. */
-    keepThree(t: Task) {
+    /** Full. A new task joins the rest of the list, and one that was already somewhere stays there. */
+    stepAside(t: Task) {
       const was = items.find((i) => i.id === t.id);
       setAsking(null);
       if (was && isTask(was)) return put({ ...t, status: was.status, doneAt: was.doneAt, pos: was.pos, run: was.run });
       put({ ...t, status: 'stored', pos: null });
-      setToast({ text: 'Added to Parked' });
+      setToast({ text: 'Added' });
     },
     show: go,
     /** Gives a task its time in To Do, or takes it away. */
@@ -153,7 +161,7 @@ function useActions(items: Item[], store: Store, go: (t: Place) => void) {
     },
     /** Swaps one kind of new item for another, keeping what was typed. */
     make(kind: Make, title: string) {
-      setForm(kind === 'task' ? { title, dest: top.length < MAX_PRIORITY ? 'priority' : 'stored' } : null);
+      setForm(kind === 'task' ? { title, dest: top.length < limit() ? 'priority' : 'stored' } : null);
       setPlan(kind === 'event' ? { title } : null); setRemind(kind === 'remind' ? { title } : null); setBook(kind === 'slots' ? { title } : null);
     },
     growNote(n: Note, kind: Make) { const all = plain(n.text ? `${n.title}: ${n.text.replace(/\s*\n\s*/g, ', ')}` : n.title); this.make(kind, kind === 'task' && all.length <= 300 ? all : plain(n.title).slice(0, 120)); growing.current = n.id; },
@@ -185,11 +193,13 @@ function useActions(items: Item[], store: Store, go: (t: Place) => void) {
     /** Takes the tag off its tasks. The tasks stay. */
     dropTag(tag: string) {
       const mine = items.filter(isTask).filter((t) => has(t, tag));
+      // Only a tag that no open task uses can go.
+      if (mine.some((t) => !t.deletedAt && t.status !== 'done')) return;
       forgetTag(tag);
       put(...mine.map((t) => ({ ...t, tags: without(tagsOf(t), tag) })));
-      setToast({ text: `“${tag}” deleted`, undo: mine });
+      setToast({ text: `“${tag}” deleted`, undo: mine, tag });
     },
-    toStored(t: Task) { change('Moved to Parked', t, { ...stopRun(t, Date.now()), status: 'stored', pos: null }); },
+    toStored(t: Task) { change('Out of Priority', t, { ...stopRun(t, Date.now()), status: 'stored', pos: null }); },
     done(t: Task) { change('Done', t, { ...stopRun(t, Date.now()), status: 'done', doneAt: Date.now() }); },
     remove(i: Item) { change('Deleted', i, { ...(isTask(i) ? stopRun(i, Date.now()) : i), deletedAt: Date.now() }); },
     /** Bulk delete. Undo brings back exactly these. */
@@ -200,20 +210,22 @@ function useActions(items: Item[], store: Store, go: (t: Place) => void) {
     restore(i: Item) {
       if (isNote(i)) { put({ ...i, deletedAt: null, kept: Date.now() }); return setToast({ text: 'Back in Notes' }); }
       if (!isTask(i)) { put({ ...i, deletedAt: null }); return setToast({ text: 'Brought back' }); }
-      // A finished task that was deleted goes back to Done, not onto the to-do list.
-      if (i.deletedAt && i.status === 'done') { put({ ...i, deletedAt: null }); return setToast({ text: 'Back in Done' }); }
+      // A finished task that was deleted goes back to Report, not onto the to-do list.
+      if (i.deletedAt && i.status === 'done') { put({ ...i, deletedAt: null }); return setToast({ text: 'Back in Report' }); }
       put({ ...i, deletedAt: null, doneAt: null, at: null, status: 'stored', pos: null });
-      setToast({ text: 'Back in Parked' });
+      setToast({ text: 'Back on your list' });
     },
     undo() {
       if (!toast?.undo) return;
-      // Counts the three as they will be afterwards, so undoing a swap puts both tasks back.
-      const back = new Set(toast.undo.map((i) => i.id));
-      let used = top.filter((x) => !back.has(x.id)).length;
-      put(...toast.undo.map((i) => (isTask(i) && i.status === 'priority' && ++used > MAX_PRIORITY ? { ...i, status: 'stored' as const } : i)));
+      if (toast.tag) rememberTag(toast.tag);
+      put(...toast.undo);
       setToast(null);
     },
-    start(t: Task) {
+    /** A paused block carries on. Anything else asks how long first. */
+    start(t: Task) { if (t.run && blockLeft(t, Date.now()) > 0) this.startFor(t, t.minutes); else setLength(t); },
+    startFor(task: Task, minutes: number) {
+      const t = { ...task, minutes };
+      setLength(null);
       if (full(t)) return setAsking({ t: { ...t, status: 'priority', doneAt: null, pos: null }, start: true });
       begin(t);
     },
@@ -241,15 +253,16 @@ export function App({ store, name, onLeave, demo, askCalendar, askLook, drive, o
 
   useEffect(() => store.subscribe(setItems, setError), [store]);
   useEffect(() => {
-    const f = () => { setTab(readTab()); scrollTo(0, 0); if (/^#(parked|stored)$/.test(location.hash)) requestAnimationFrame(() => document.getElementById('parked')?.scrollIntoView({ behavior: 'smooth' })); };
-    if (/^#(parked|stored)$/.test(location.hash)) setTimeout(f, 60);
+    const f = () => { setTab(readTab()); scrollTo(0, 0); const list = LISTS[location.hash]; if (list) requestAnimationFrame(() => toList(list)); };
+    if (LISTS[location.hash]) setTimeout(f, 60);
     addEventListener('hashchange', f);
     return () => removeEventListener('hashchange', f);
   }, []);
-  const go = useCallback((t: Place) => { if (location.hash === `#${t}`) return void document.getElementById(t)?.scrollIntoView({ behavior: 'smooth' }); location.hash = t; setTab(readTab()); }, []);
+  const go = useCallback((t: Place) => { if (location.hash === `#${t}`) return LISTS[`#${t}`] ? toList(t) : toTop(); location.hash = t; setTab(readTab()); }, []);
 
   const [tag, setTag] = useState<string | null>(null);
   const openTag = useCallback((t: string | null) => { setTag(t); go('tags'); scrollTo(0, 0); }, [go]);
+  const most = useLimit();
   const v = useMemo(() => views(items ?? [], now), [items, now]);
   const a = useActions(items ?? [], store, go);
   const cal = useCalendar(items ?? NONE, store, askCalendar);
@@ -300,21 +313,20 @@ export function App({ store, name, onLeave, demo, askCalendar, askLook, drive, o
         {demo && samples.length > 0 && <div className="note demo"><span>Sample tasks, to try it out.</span><button className="link" onClick={clearSample}>Clear them</button></div>}
         {tab === 'now' && <NowScreen {...p} />}
         {tab === 'todo' && <PlannerScreen {...p} google={google} />}
-        {tab === 'priority' && <PriorityScreen {...p} />}
         {tab === 'remind' && <RemindersScreen {...p} />}
         {tab === 'notes' && <NotesScreen {...p} />}
         {tab === 'tags' && <TagsScreen {...p} />}
-        {tab === 'chart' && <ChartScreen {...p} />}
         {tab === 'spark' && <InspireScreen {...p} />}
-        {tab === 'done' && <DoneScreen {...p} />}
+        {tab === 'report' && <ReportScreen {...p} />}
       </main>
-      {a.form && <TaskForm key={a.form.task?.id ?? 'new'} {...a.form} all={p.tags} a={a} cal={cal} now={now} full={v.priority.length >= MAX_PRIORITY} />}
+      {a.form && <TaskForm key={a.form.task?.id ?? 'new'} {...a.form} all={p.tags} a={a} cal={cal} now={now} full={v.priority.length >= most} />}
       {a.book && !a.book.see && <SlotForm key={a.book.edit?.id ?? 'new'} was={a.book.edit} title={a.book.title} a={a} cal={cal} now={now} items={items} />}
       {seen && <SlotSheet s={seen} a={a} cal={cal} now={now} items={items} />}
       {a.plan && <EventSheet key={a.plan.was?.id ?? 'new'} {...a.plan} a={a} cal={cal} now={now} />}
       {a.remind && <RemindSheet key={a.remind.item?.id ?? 'new'} {...a.remind} a={a} cal={cal} al={al} now={now} />}
       {a.nexting && <NextSheet r={a.nexting} a={a} now={now} />}
       {more && <MoreSheet tabs={TABS.slice(BAR)} tab={tab} go={go} close={() => setMore(false)} />}
+      {a.length && <LengthSheet key={a.length.id} t={a.length} v={v} now={now} a={a} />}
       {a.asking && <CapSheet task={a.asking.t} start={a.asking.start} old={items.some((i) => i.id === a.asking!.t.id)} v={v} now={now} a={a} />}
       {about && <AboutSheet up={up} close={() => setAbout(false)} feedback={canSendFeedback && !demo ? () => { setAbout(false); setTalk(true); } : undefined} />}
       {talk && <FeedbackSheet close={() => setTalk(false)} name={name} email={email} />}

@@ -1,5 +1,5 @@
 export type Status = 'priority' | 'stored' | 'done';
-/** A box on the priority chart. */
+/** One of the four built-in tags. */
 export type Quad = 'do' | 'plan' | 'quick' | 'later';
 export type Kind = 'idea' | 'reminder' | 'someday';
 
@@ -31,7 +31,7 @@ export interface Task extends Base {
   due: number | null;
   /** When it is planned to be done. A deadline is the last moment, this is the chosen one. */
   at?: number | null;
-  /** Chosen box on the chart. Without one, the task places itself. */
+  /** Chosen built-in tag. Without one, the task places itself. */
   quad?: Quad | null;
   /** Parts of life it belongs to, such as Office or Home. */
   tags?: string[];

@@ -18,8 +18,8 @@ const dayName = (t: number, now: number) => {
 
 const when = (t: Task) => clock(t.doneAt ?? t.updatedAt) + (t.blocks.length ? `, ${t.blocks.length} block${t.blocks.length > 1 ? 's' : ''}` : '');
 
-/** Finished tasks stay here until they are deleted, one or many at a time. */
-export function DoneScreen({ v, now, a, openBell, tags, openTag }: ScreenProps) {
+/** How things stand and what got done. Finished tasks stay here until they are deleted, one or many at a time. */
+export function ReportScreen({ v, now, a, openBell, tags, openTag }: ScreenProps) {
   const [span, setSpan] = useState<7 | 30>(7);
   const [whole, setWhole] = useState(false);
   const [allGone, setAllGone] = useState(false);
@@ -35,6 +35,9 @@ export function DoneScreen({ v, now, a, openBell, tags, openTag }: ScreenProps) 
   const recent = v.done.filter((t) => (t.doneAt ?? t.updatedAt) >= since), focus = v.blocks.filter((b) => b.at >= since).reduce((n, b) => n + b.min, 0);
   const byTag = [...tags.map((tag) => ({ key: tag, name: <><Dot tag={tag} />{tag}</>, n: recent.filter((t) => has(t, tag)).length, open: () => openTag(tag) })).filter((r) => r.n).sort((x, y) => y.n - x.n),
     { key: '', name: 'No tag', n: recent.filter((t) => !tagsOf(t).length).length }].filter((r) => r.n);
+  const live = [...v.priority, ...v.stored];
+  const openBy = [...tags.map((tag) => ({ key: tag, name: <><Dot tag={tag} />{tag}</>, n: live.filter((t) => has(t, tag)).length, open: () => openTag(tag) })).filter((r) => r.n).sort((x, y) => y.n - x.n),
+    { key: '', name: 'No tag', n: live.filter((t) => !tagsOf(t).length).length, open: () => openTag(null) }].filter((r) => r.n);
   const shown = whole || picking ? v.done : v.done.slice(0, 5);
   // Deleted reminders are in their own log.
   const gone = v.gone.filter((i) => i.type !== 'repeat');
@@ -45,7 +48,7 @@ export function DoneScreen({ v, now, a, openBell, tags, openTag }: ScreenProps) 
   }
 
   return <>
-    <Header icon="done" title="Done" sub={v.done.length ? `${v.done.length} finished so far.` : 'Finished tasks collect here.'} settings={openBell}>
+    <Header icon="report" title="Report" sub={`${live.length} open, ${v.done.length} finished so far.`} settings={openBell}>
       {v.done.length > 0 && <button className="btn small" onClick={() => (picking ? stop() : setPicking(true))}>{picking ? 'Cancel' : 'Select'}</button>}
     </Header>
     {!picking && (v.done.length > 0 || focus > 0) && <>
@@ -55,9 +58,10 @@ export function DoneScreen({ v, now, a, openBell, tags, openTag }: ScreenProps) 
         <div className="card"><b>{focus ? dur(focus) : '0m'}</b><small>of timed work</small></div>
         <div className="card"><b>{chart.filter((d) => d.n).length}</b><small>of {span} days active</small></div>
       </div>
-      <section className="card panel"><h3>Finished each day</h3><Days days={chart} unit="done" /></section>
+      <section className="card panel"><h3>{recent.length ? `${recent.length} done in the last ${span} days` : `Nothing done in the last ${span} days`}</h3><Days days={chart} unit="done" /></section>
       {byTag.length > 0 && <section className="card panel"><h3>Finished by tag</h3><Bars rows={byTag} /></section>}
     </>}
+    {!picking && openBy.length > 0 && <section className="card panel"><h3>Open tasks by tag <button className="link" onClick={() => openTag(null)}>Tags</button></h3><Bars rows={openBy} /></section>}
     {picking && v.done.length > 0 && (
       <div className="bulk">
         <label><input type="checkbox" checked={all} ref={(e) => { if (e) e.indeterminate = picked.length > 0 && !all; }} onChange={() => setIds(new Set(all ? [] : v.done.map((t) => t.id)))} />Select all</label>

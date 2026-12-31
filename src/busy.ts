@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Access } from './google';
 import type { FixedEvent, Task } from './types';
-import { minutesLeft, startOfDay } from './logic';
+import { room, startOfDay } from './logic';
 import { endOf } from './slots';
 
 /** The person's own Google calendars, from one account or several, read only, for the next 30 days. Kept on this device and nowhere else. */
@@ -202,7 +202,7 @@ export interface Day { day: number; parts: Part[]; flags: Busy[]; full: boolean;
 export const own = (e: FixedEvent): Busy => ({ id: e.id, cal: 'app', title: e.title, at: e.at, end: endOf(e), color: MINE, mine: e, ...(e.allDay ? { allDay: true, free: true } : {}), ...(e.place ? { place: e.place } : {}) });
 
 /** A task with its time from Today, so the 30 days know about it too. */
-export const planned = (t: Task): Busy => ({ id: t.id, cal: 'task', title: t.title, at: t.at!, end: t.at! + minutesLeft(t) * 60_000, color: '#3E7A55', task: t });
+export const planned = (t: Task): Busy => ({ id: t.id, cal: 'task', title: t.title, at: t.at!, end: t.at! + room(t, Date.now()) * 60_000, color: '#3E7A55', task: t });
 
 /** Joins times that touch or overlap. */
 const join = (l: [number, number][]) => [...l].sort((a, b) => a[0] - b[0]).reduce<[number, number][]>((out, [a, b]) => { const p = out.at(-1); if (p && a <= p[1]) p[1] = Math.max(p[1], b); else out.push([a, b]); return out; }, []);
