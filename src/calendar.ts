@@ -1,3 +1,4 @@
+import { plain } from './Rich';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Access } from './google';
 import type { FixedEvent, Item, Store } from './types';
@@ -31,7 +32,7 @@ const eventBody = (i: Item) => {
   if (i.type === 'repeat') {
     const rule = rrule(i), zone = Intl.DateTimeFormat().resolvedOptions().timeZone, early = Math.min(i.before, MAX_CALENDAR);
     return {
-      id: eventId(i), status: 'confirmed', summary: i.amount ? `${i.title}, ${i.amount}` : i.title, description: 'From Priority Planner',
+      id: eventId(i), status: 'confirmed', summary: i.amount ? `${plain(i.title)}, ${i.amount}` : plain(i.title), description: 'From Priority Planner',
       start: { dateTime: new Date(i.next).toISOString(), timeZone: zone }, end: { dateTime: new Date(i.next + 30 * 60_000).toISOString(), timeZone: zone },
       ...(rule ? { recurrence: [rule] } : {}),
       // Once on the chosen day, again the day before, and at the time itself.
@@ -42,7 +43,7 @@ const eventBody = (i: Item) => {
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone, date = (t: number) => { const d = new Date(t), two = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; };
     const warn = i.warn ?? 10, end = i.end ?? i.at + 30 * 60_000;
     return {
-      id: eventId(i), status: 'confirmed', summary: i.title, description: i.note ? `${i.note}\n\nFrom Priority Planner` : 'From Priority Planner', ...(i.place ? { location: i.place } : {}),
+      id: eventId(i), status: 'confirmed', summary: plain(i.title), description: i.note ? `${i.note}\n\nFrom Priority Planner` : 'From Priority Planner', ...(i.place ? { location: i.place } : {}),
       start: i.allDay ? { date: date(i.at) } : { dateTime: new Date(i.at).toISOString(), timeZone: zone }, end: i.allDay ? { date: date(end) } : { dateTime: new Date(end).toISOString(), timeZone: zone },
       // For a whole day, Google counts back from midnight, so 16 hours is 8 am the day before.
       reminders: { useDefault: false, overrides: i.allDay ? (warn >= 1440 ? [{ method: 'popup', minutes: 960 }] : []) : warn < 0 ? [] : [{ method: 'popup', minutes: warn }] },
@@ -51,7 +52,7 @@ const eventBody = (i: Item) => {
   const at = when(i)!, done = i.type === 'task' && i.status === 'done';
   return {
     id: eventId(i), status: 'confirmed',
-    summary: `${done ? '✓' : 'Due:'} ${i.title}`,
+    summary: `${done ? '✓' : 'Due:'} ${plain(i.title)}`,
     description: 'From Priority Planner',
     start: { dateTime: new Date(at).toISOString() },
     end: { dateTime: new Date(at + 15 * 60_000).toISOString() },

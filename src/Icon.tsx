@@ -1,5 +1,6 @@
 const PATHS = {
   now: <><circle cx="9.5" cy="9.5" r="7" /><path d="M9.5 5.5v4l2.5 2" /></>,
+  todo: <path d="M3 5l1.4 1.4L7 3.8M3 12l1.4 1.4L7 10.8M10 5.2h6M10 12.2h6" />,
   priority: <path d="M4 5h11M4 9.5h11M4 14h7" />,
   tags: <path d="M3.5 9.8V3.5h6.3l6 6-6.3 6.3zM6.8 6.8h.01" />,
   stored: <path d="M3 6.5h13V15H3zM3 6.5l1.5-3h10l1.5 3" />,

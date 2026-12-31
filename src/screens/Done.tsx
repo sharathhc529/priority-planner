@@ -1,3 +1,4 @@
+import { Rich } from '../Rich';
 import { useState } from 'react';
 import type { ScreenProps } from '../App';
 import type { Task } from '../types';
@@ -44,7 +45,7 @@ export function DoneScreen({ v, now, a, openBell, tags, openTag }: ScreenProps) 
   }
 
   return <>
-    <Header title="Done" sub={v.done.length ? `${v.done.length} finished so far.` : 'Finished tasks collect here.'} settings={openBell}>
+    <Header icon="done" title="Done" sub={v.done.length ? `${v.done.length} finished so far.` : 'Finished tasks collect here.'} settings={openBell}>
       {v.done.length > 0 && <button className="btn small" onClick={() => (picking ? stop() : setPicking(true))}>{picking ? 'Cancel' : 'Select'}</button>}
     </Header>
     {!picking && (v.done.length > 0 || focus > 0) && <>
@@ -67,10 +68,10 @@ export function DoneScreen({ v, now, a, openBell, tags, openTag }: ScreenProps) 
       <section key={name}>
         <h3>{name} <small>{tasks.length}</small></h3>
         <div className="list">{tasks.map((t) => {
-          const text = <span className="grow">{t.title}<small>{when(t)}</small></span>;
+          const text = <span className="grow"><Rich text={t.title} /><small>{when(t)}</small></span>;
           return picking
             ? <label className="card line pickable" key={t.id}><input type="checkbox" checked={ids.has(t.id)} onChange={() => flip(t.id)} />{text}</label>
-            : <div className="card line" key={t.id}><button className="title grow" onClick={() => a.setForm({ task: t })}>{t.title}<small>{when(t)}</small><TagLine t={t} /></button><button className="btn small" aria-label={`Bring back ${t.title}`} onClick={() => a.restore(t)}>Bring back</button></div>;
+            : <div className="card line" key={t.id}><button className="title grow" onClick={() => a.setForm({ task: t })}><Rich text={t.title} /><small>{when(t)}</small><TagLine t={t} /></button><button className="btn small" aria-label={`Bring back ${t.title}`} onClick={() => a.restore(t)}>Bring back</button></div>;
         })}</div>
       </section>
     ))}

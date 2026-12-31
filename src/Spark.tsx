@@ -14,7 +14,7 @@ export function SparkMoment({ t, close, off }: { t: Task; close: () => void; off
   return (
     <div className="moment" role="status">
       <Spark t={t} />
-      <p>Added to {t.status === 'priority' ? 'Priority' : 'Stored'}</p>
+      <p>Added to {t.status === 'priority' ? 'Priority' : 'Parked'}</p>
       <div className="row"><button className="btn green small grow" onClick={close}>Let's go</button><button className="btn quiet small" onClick={off}>Turn these off</button></div>
     </div>
   );

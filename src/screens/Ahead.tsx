@@ -1,3 +1,4 @@
+import { plain, Rich } from '../Rich';
 import { useMemo, useState, type FormEvent } from 'react';
 import type { ScreenProps } from '../App';
 import type { Busy, Cal, Day, GoogleCals, Linked } from '../busy';
@@ -98,13 +99,13 @@ export function Ahead({ v, now, a, google, openSettings }: ScreenProps & { googl
     const rows = [
       ...d.parts.map((p) => ({ at: p.from, node: (
         <div className="logrow" key={p.id}><time>{clock(p.from)}<small>{clock(p.to)}</small></time><i className={p.maybe ? 'edge maybe' : 'edge'} style={{ '--c': colour(p) } as object} />
-          <span className="grow"><b>{p.title}</b><small>{p.mine ? 'Priority Planner' : cals.find((c) => c.id === p.cal)?.name}{`, ${long(p.to - p.from)}`}{p.place && `, ${p.place}`}</small>{(p.maybe || p.clash) && <small className="warn">{[p.clash && 'Overlaps something else', p.maybe && 'Not accepted yet'].filter(Boolean).join('. ')}</small>}</span>
-          {p.mine ? <button className="link" aria-label={`Open ${p.title}`} onClick={() => a.setPlan({ was: p.mine })}>Open</button> : p.link && <a className="link" href={p.link} target="_blank" rel="noreferrer" aria-label={`Open ${p.title} in Google Calendar`}>Open</a>}</div>) })),
+          <span className="grow"><b>{p.mine ? <Rich text={p.title} /> : p.title}</b><small>{p.mine ? 'Priority Planner' : cals.find((c) => c.id === p.cal)?.name}{`, ${long(p.to - p.from)}`}{p.place && `, ${p.place}`}</small>{(p.maybe || p.clash) && <small className="warn">{[p.clash && 'Overlaps something else', p.maybe && 'Not accepted yet'].filter(Boolean).join('. ')}</small>}</span>
+          {p.mine ? <button className="link" aria-label={`Open ${plain(p.title)}`} onClick={() => a.setPlan({ was: p.mine })}>Open</button> : p.link && <a className="link" href={p.link} target="_blank" rel="noreferrer" aria-label={`Open ${plain(p.title)} in Google Calendar`}>Open</a>}</div>) })),
       ...d.open.map(([s, e]) => ({ at: s, node: <button className="logrow gap" key={`f${s}`} onClick={() => a.setPlan({ at: s, end: Math.min(e, s + HOUR) })}><time>{clock(s)}<small>{clock(e)}</small></time><i className="edge" /><span className="grow"><b>{long(e - s)} free</b></span><Icon name="plus" /></button> })),
-      ...m.map((k) => ({ at: k.at, node: <div className="logrow" key={k.key}><time>{clock(k.at)}</time><i className="dotted"><u className={k.kind} /></i><span className="grow"><b>{k.title}</b><small>{k.kind === 'task' ? 'Task due' : 'Reminder'}</small></span><button className="link" aria-label={`Open ${k.title}`} onClick={k.open}>Open</button></div> })),
+      ...m.map((k) => ({ at: k.at, node: <div className="logrow" key={k.key}><time>{clock(k.at)}</time><i className="dotted"><u className={k.kind} /></i><span className="grow"><b>{k.title}</b><small>{k.kind === 'task' ? 'Task due' : 'Reminder'}</small></span><button className="link" aria-label={`Open ${plain(k.title)}`} onClick={k.open}>Open</button></div> })),
     ].sort((p, q) => p.at - q.at);
     return <div className="daylog">
-      {d.flags.map((f) => <div className="logrow" key={f.id}><time>All day</time><i className="edge" style={{ '--c': colour(f) } as object} /><span className="grow"><b>{f.title}</b><small>{f.mine ? 'Priority Planner' : cals.find((c) => c.id === f.cal)?.name}{!f.free && ', takes the whole day'}</small></span>{f.mine && <button className="link" aria-label={`Open ${f.title}`} onClick={() => a.setPlan({ was: f.mine })}>Open</button>}</div>)}
+      {d.flags.map((f) => <div className="logrow" key={f.id}><time>All day</time><i className="edge" style={{ '--c': colour(f) } as object} /><span className="grow"><b>{f.mine ? <Rich text={f.title} /> : f.title}</b><small>{f.mine ? 'Priority Planner' : cals.find((c) => c.id === f.cal)?.name}{!f.free && ', takes the whole day'}</small></span>{f.mine && <button className="link" aria-label={`Open ${plain(f.title)}`} onClick={() => a.setPlan({ was: f.mine })}>Open</button>}</div>)}
       {rows.map((r) => r.node)}
       {!rows.length && !d.flags.length && <p className="empty">{today ? 'Nothing left of your hours today.' : 'Nothing here.'}</p>}
     </div>;
@@ -141,7 +142,7 @@ export function Ahead({ v, now, a, google, openSettings }: ScreenProps & { googl
                 <i className="hours" style={{ left: x(mine[0]), right: `calc(100% - ${x(mine[1])})` }} />
                 {ticks.map((h) => <i key={h} className="tickline" style={{ left: x(h) }} />)}
                 {d.full && <i className="whole" style={{ '--c': colour(d.flags.find((f) => !f.free)!) } as object} />}
-                {d.parts.map((p) => <i key={p.id} title={`${clock(p.from)} ${p.title}`} className={p.maybe || p.free ? 'block maybe' : 'block'} style={{ '--c': colour(p), left: x(hour(d, p.from)), width: `max(4px, calc(${x(hour(d, p.to))} - ${x(hour(d, p.from))} - 1px))`, top: `${(p.lane / p.lanes) * 100}%`, height: `calc(${100 / p.lanes}% - ${p.lanes > 1 ? 1 : 0}px)` } as object} />)}
+                {d.parts.map((p) => <i key={p.id} title={`${clock(p.from)} ${plain(p.title)}`} className={p.maybe || p.free ? 'block maybe' : 'block'} style={{ '--c': colour(p), left: x(hour(d, p.from)), width: `max(4px, calc(${x(hour(d, p.to))} - ${x(hour(d, p.from))} - 1px))`, top: `${(p.lane / p.lanes) * 100}%`, height: `calc(${100 / p.lanes}% - ${p.lanes > 1 ? 1 : 0}px)` } as object} />)}
                 {today && hour(d, now) > lo && hour(d, now) < hi && <i className="nowline" style={{ left: x(hour(d, now)) }} />}
               </span>
               <span className="spare">{free}{(m.length > 0 || d.flags.length > 0) && <em>{d.flags.some((f) => f.free) && <u className="flag" style={{ background: colour(d.flags.find((f) => f.free)!) }} />}{[...new Set(m.map((k) => k.kind))].map((k) => <u key={k} className={k} />)}</em>}</span>

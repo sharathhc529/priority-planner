@@ -1,3 +1,4 @@
+import { Rich } from '../Rich';
 import { useState } from 'react';
 import type { Actions, ScreenProps } from '../App';
 import type { Task } from '../types';
@@ -11,12 +12,12 @@ export function CapSheet({ task, start, old, v, now, a }: { start?: boolean; old
   return (
     <Sheet label="Priority is full" close={() => a.keepThree(task)}>
       <h2>Priority is full</h2>
-      <p>You want to {start ? 'start' : 'add'} <strong>“{task.title}”</strong>. Pick one to move to Stored and it will wait there.</p>
+      <p>You want to {start ? 'start' : 'add'} <strong>“<Rich text={task.title} />”</strong>. Pick one to move to Parked and it will wait there.</p>
       {v.priority.map((t) => (
         <label className="pick" key={t.id}><input type="radio" name="demote" checked={id === t.id} onChange={() => setId(t.id)} />
-          <span><b>{t.title}</b><small className={t.due ? 'warn' : ''}>{isRunning(t) ? 'Running now' : t.due ? dueText(t.due, now) : `${about(t)}, no deadline`}</small></span></label>
+          <span><b><Rich text={t.title} /></b><small className={t.due ? 'warn' : ''}>{isRunning(t) ? 'Running now' : t.due ? dueText(t.due, now) : `${about(t)}, no deadline`}</small></span></label>
       ))}
-      <button className="btn green full" disabled={!out} onClick={() => out && a.swap(task, out, start)}>{start ? 'Move it to Stored and start' : 'Move it to Stored'}</button>
+      <button className="btn green full" disabled={!out} onClick={() => out && a.swap(task, out, start)}>{start ? 'Move it to Parked and start' : 'Move it to Parked'}</button>
       <button className="btn quiet full" onClick={() => a.keepThree(task)}>{old ? 'Cancel, change nothing' : 'Keep three, store the new one instead'}</button>
     </Sheet>
   );

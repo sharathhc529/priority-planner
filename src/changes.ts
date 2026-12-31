@@ -1,5 +1,6 @@
 /** Newest first. Add an entry whenever the version in package.json changes. */
 export const CHANGES: [string, string[]][] = [
+  ['3.6.0', ['New To Do tab: your next 24 hours, split into slots you choose', 'Plan my day finds a free time for each task', 'Style titles with bold, italic, strikethrough and code', 'Stored is now called Parked, and every tab has its own coloured icon']],
   ['3.5.1', ['A calendar link that fails is tried again less often']],
   ['3.5.0', ['Add a Google, Outlook or iCloud calendar by pasting its link, with no sign-in']],
   ['3.4.0', ['Calendar shows your next 30 days on one page, with the hours that are taken and free', 'Connect calendars from up to 5 Google accounts to see them there, without the app being able to change them', 'Find time for something, and tap an opening to book it']],

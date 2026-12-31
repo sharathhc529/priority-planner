@@ -1,3 +1,4 @@
+import { plain, Rich } from '../Rich';
 import { useState } from 'react';
 import type { ScreenProps } from '../App';
 import { dueText } from '../logic';
@@ -19,7 +20,7 @@ function AllTags({ v, a, tags, openTag, openBell }: ScreenProps) {
   const open = [...v.priority, ...v.stored], loose = open.filter((t) => !tagsOf(t).length);
   const name = cleanTag(text), taken = tags.some((t) => sameTag(t, name));
   return <>
-    <Header title="Tags" sub="Office, home, hobby, or your own." settings={openBell} add={() => a.setForm({})} />
+    <Header icon="tags" title="Tags" sub="Office, home, hobby, or your own." settings={openBell} add={() => a.setForm({})} />
     <div className="tagcards">{tags.map((tag) => {
       const o = open.filter((t) => has(t, tag)).length, d = v.done.filter((t) => has(t, tag)).length;
       return (
@@ -36,8 +37,8 @@ function AllTags({ v, a, tags, openTag, openBell }: ScreenProps) {
       <h3>No tag yet <small>{loose.length}</small></h3>
       <div className="list">{(all ? loose : loose.slice(0, 5)).map((t) => (
         <div className="card untagged" key={t.id}>
-          <button className="title" onClick={() => a.setForm({ task: t })}>{t.title}</button>
-          <div className="chips" role="group" aria-label={`Tag ${t.title}`}>{tags.map((tag) => <button key={tag} onClick={() => a.tag(t, withTag(tagsOf(t), tag), `Tagged ${tag}`)}><Dot tag={tag} />{tag}</button>)}</div>
+          <button className="title" onClick={() => a.setForm({ task: t })}><Rich text={t.title} /></button>
+          <div className="chips" role="group" aria-label={`Tag ${plain(t.title)}`}>{tags.map((tag) => <button key={tag} onClick={() => a.tag(t, withTag(tagsOf(t), tag), `Tagged ${tag}`)}><Dot tag={tag} />{tag}</button>)}</div>
         </div>
       ))}{!all && loose.length > 5 && <button className="dashed" onClick={() => setAll(true)}>Show all {loose.length}</button>}</div>
     </section>}
@@ -51,10 +52,10 @@ function OneTag({ v, now, a, tag, openTag, tags, openBell, go }: ScreenProps & {
   const name = cleanTag(edit ?? ''), taken = !sameTag(name, tag) && tags.some((t) => sameTag(t, name));
   const row = (t: typeof top[0]) => <TaskRow key={t.id} t={t} now={now} a={a} plain meta={t.due ? <span className="warn">{dueText(t.due, now)}</span> : undefined} />;
   return <>
-    <Header title={tag} sub={`${top.length + rest.length} open, ${done} done`} settings={openBell} add={() => a.setForm({ tags: [tag] })} />
+    <Header icon="tags" title={tag} sub={`${top.length + rest.length} open, ${done} done`} settings={openBell} add={() => a.setForm({ tags: [tag] })} />
     <div className="chips"><button onClick={() => openTag(null)}>All tags</button>{tags.map((t) => <button key={t} aria-pressed={sameTag(t, tag)} onClick={() => openTag(t)}><Dot tag={t} />{t}</button>)}</div>
     {top.length > 0 && <section><h3>Priority <small>{top.length}</small></h3><div className="list">{top.map(row)}</div></section>}
-    {rest.length > 0 && <section><h3>Stored <small>{rest.length}</small></h3><div className="list">{rest.map(row)}</div></section>}
+    {rest.length > 0 && <section><h3>Parked <small>{rest.length}</small></h3><div className="list">{rest.map(row)}</div></section>}
     {!top.length && !rest.length && <button className="dashed tall" onClick={() => a.setForm({ tags: [tag] })}><Icon name="plus" />Add a task to {tag}</button>}
     {done > 0 && <button className="link left" onClick={() => go('done')}>See what's done</button>}
     {edit === null ? <div className="row manage"><button className="btn small" onClick={() => setEdit(tag)}>Rename tag</button><button className="btn small quiet" onClick={() => { a.dropTag(tag); openTag(null); }}>Delete tag</button></div>

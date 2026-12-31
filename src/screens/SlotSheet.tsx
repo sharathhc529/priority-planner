@@ -1,3 +1,4 @@
+import { plain, Rich, TitleBox } from '../Rich';
 import { useState } from 'react';
 import type { Actions } from '../App';
 import type { Item, Slots } from '../types';
@@ -39,7 +40,7 @@ export function SlotForm({ was, title: given, a, cal, now, items }: P & { was?: 
       <form className="form" onSubmit={(e) => { e.preventDefault(); save(); }}>
         <div className="top"><button type="button" className="mini" aria-label="Close" onClick={close}><Icon name="close" /></button><b>{was ? 'Appointment times' : 'Add'}</b></div>
         {!was && <KindTabs on="slots" title={title} a={a} />}
-        <input className="big" aria-label="Title" placeholder="What can people book?" value={title} maxLength={120} autoFocus={!was} onChange={(e) => setTitle(e.target.value)} />
+        <TitleBox label="Title" placeholder="What can people book?" value={title} max={120} autoFocus={!was} onChange={setTitle} />
         <div className="rows">
           <div><Icon name="now" /><div className="cell">
             <input type="date" aria-label="Day" value={day} onChange={(e) => setDay(e.target.value)} onClick={pickDate} />
@@ -81,8 +82,8 @@ export function SlotSheet({ s, a, now, items }: P & { s: Slots }) {
     } catch (e) { if ((e as Error).name !== 'AbortError') setText(t); }
   };
   return (
-    <Sheet label={s.title} close={close}>
-      <div className="top"><button className="mini" aria-label="Close" onClick={close}><Icon name="close" /></button><b className="grow">{s.title}</b><button className="link" onClick={() => a.setBook({ edit: s })}>Edit</button></div>
+    <Sheet label={plain(s.title)} close={close}>
+      <div className="top"><button className="mini" aria-label="Close" onClick={close}><Icon name="close" /></button><b className="grow"><Rich text={s.title} /></b><button className="link" onClick={() => a.setBook({ edit: s })}>Edit</button></div>
       <p>{open.length} free, {list.filter((x) => x.taken).length} booked. Tap a free time to book it.</p>
       {[...days].map(([d, xs]) => (
         <div key={d}>

@@ -1,3 +1,4 @@
+import { plain, Rich } from '../Rich';
 import type { ReactNode } from 'react';
 import type { Actions, ScreenProps } from '../App';
 import type { Task } from '../types';
@@ -12,7 +13,7 @@ export function Running({ t, now, a }: { t: Task; now: number; a: Actions }) {
   return (
     <section className="run">
       <div className="state">{left ? 'Running' : 'Block finished'}</div>
-      <button className="open" aria-label={`Open ${t.title}`} onClick={() => a.setForm({ task: t })}><h2>{t.title}</h2></button>
+      <button className="open" aria-label={`Open ${plain(t.title)}`} onClick={() => a.setForm({ task: t })}><h2><Rich text={t.title} /></h2></button>
       <div className="time"><b role="timer">{two(Math.floor(left / 60))}:{two(left % 60)}</b><span>left of {t.run!.minutes}</span></div>
       <div className="bar"><i style={{ width: `${100 - (left / total) * 100}%` }} /></div>
       <div className="row">

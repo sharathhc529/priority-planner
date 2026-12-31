@@ -1,3 +1,4 @@
+import { Rich } from '../Rich';
 import { useState } from 'react';
 import type { ScreenProps } from '../App';
 import type { FixedEvent, Repeat, Task } from '../types';
@@ -32,7 +33,7 @@ export function CalendarScreen({ google, ...p }: ScreenProps & { google: GoogleC
   const go = (n: number) => { const d = new Date(base.getFullYear(), base.getMonth() + shift + n, 1).getTime(); setShift(shift + n); setDay(shift + n === 0 ? today : d); };
   const label = new Date(day).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   return <>
-    <Header title="Calendar" sub="Everything with a date." settings={openBell} add={() => a.setPlan(look === 'month' ? { day } : {})} what="Add an event" />
+    <Header icon="calendar" title="Calendar" sub="Everything with a date." settings={openBell} add={() => a.setPlan(look === 'month' ? { day } : {})} what="Add an event" />
     <div className="seg" role="group" aria-label="View"><button aria-pressed={look === 'ahead'} onClick={() => turn('ahead')}>Next 30 days</button><button aria-pressed={look === 'month'} onClick={() => turn('month')}>Month</button></div>
     {look === 'ahead' ? <Ahead {...p} google={google} openSettings={openBell} /> : <div className="calgrid">
       <section className="card month">
@@ -48,7 +49,7 @@ export function CalendarScreen({ google, ...p }: ScreenProps & { google: GoogleC
         <section>
           <h3>{day === today ? `Today, ${label}` : label}</h3>
           <div className="list">
-            {rows.map((r) => <div className="card line" key={r.key}><button className="title grow when" onClick={r.open}><time>{r.time}</time><span>{r.title}<small><u className={r.kind} /> {NAMES[r.kind]}{r.sub && `, ${r.sub}`}</small></span></button></div>)}
+            {rows.map((r) => <div className="card line" key={r.key}><button className="title grow when" onClick={r.open}><time>{r.time}</time><span><Rich text={r.title} /><small><u className={r.kind} /> {NAMES[r.kind]}{r.sub && `, ${r.sub}`}</small></span></button></div>)}
             {!rows.length && <p className="empty">Nothing on this day.</p>}
             {day >= today && <button className="dashed" onClick={() => a.setPlan({ day })}><Icon name="plus" />Add an event on this day</button>}
           </div>
@@ -57,7 +58,7 @@ export function CalendarScreen({ google, ...p }: ScreenProps & { google: GoogleC
           <h3>Appointment times {v.slots.length > 0 && <small>{v.slots.length}</small>}</h3>
           <div className="list">
             {v.slots.map((s) => { const list = slotsOf(s, v.allEvents), open = free(list, now), next = open[0]; return (
-              <div className="card line" key={s.id}><button className="title grow" onClick={() => a.setBook({ see: s.id })}>{s.title}<small>{open.length} free, {list.filter((x) => x.taken).length} booked</small>{next && <small>Next free {new Date(next.at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}, {clock(next.at)}</small>}</button><Icon name="next" /></div>); })}
+              <div className="card line" key={s.id}><button className="title grow" onClick={() => a.setBook({ see: s.id })}><Rich text={s.title} /><small>{open.length} free, {list.filter((x) => x.taken).length} booked</small>{next && <small>Next free {new Date(next.at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}, {clock(next.at)}</small>}</button><Icon name="next" /></div>); })}
             <button className="dashed" onClick={() => a.setBook({})}><Icon name="plus" />Offer times people can book</button>
           </div>
         </section>}

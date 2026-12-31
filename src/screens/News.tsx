@@ -92,10 +92,10 @@ export function NewsScreen({ now, demo, openBell }: { now: number; demo?: boolea
     void locationAllowed().then((ok) => { if (ok) return findPlace().then(pick); }).catch(() => { /* the button is still there */ });
   }, [demo, pick]);
 
-  if (demo) return <><Header title="News" sub="What's going on" settings={openBell} /><p className="empty">News shows in the live app, not in this preview.</p></>;
+  if (demo) return <><Header icon="news" title="News" sub="What's going on" settings={openBell} /><p className="empty">News shows in the live app, not in this preview.</p></>;
   const title = { local: place?.city ?? 'Where you live', country: place?.country ?? 'Your country', world: 'World' };
   return <>
-    <Header title="News" sub={news ? `Updated ${ago(news.made, now)}` : 'The stories most outlets are covering'} settings={openBell}>
+    <Header icon="news" title="News" sub={news ? `Updated ${ago(news.made, now)}` : 'The stories most outlets are covering'} settings={openBell}>
       <button className="btn small" disabled={state === 'loading'} onClick={() => void load()}>{state === 'loading' ? 'Loading…' : 'Refresh'}</button>
     </Header>
     {state === 'failed' && <p className="note warn" role="alert">{news ? "Couldn't get the latest, so some of this may be old." : "Couldn't load the news. Check your connection."}</p>}
