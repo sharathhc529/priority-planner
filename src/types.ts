@@ -102,7 +102,26 @@ export interface Note extends Base {
   kept?: number;
 }
 
-export type Item = Task | FixedEvent | Repeat | Slots | Note;
+/** The sheet for one day. Its id comes from the date, so two devices always mean the same one. */
+export interface Day extends Base {
+  type: 'day';
+  /** Such as 2027-01-31, in local time. */
+  date: string;
+  /** Ids of the tasks chosen. An empty place in shoulds is ''. */
+  must: string | null;
+  shoulds: string[];
+  step: string;
+  good: string;
+  habits: string[];
+  ticked: string[];
+  plan: { at: string; text: string }[];
+  /** Tomorrow's calendar was checked. */
+  looked: boolean;
+  /** Notes caught that day that are staying notes. */
+  kept: string[];
+}
+
+export type Item = Task | FixedEvent | Repeat | Slots | Note | Day;
 
 /** What a store must do. The screens know nothing else about storage. */
 export interface Store {

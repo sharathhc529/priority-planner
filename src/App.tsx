@@ -13,6 +13,7 @@ import { NowScreen } from './screens/Now';
 import { TagsScreen } from './screens/Tags';
 import { allTags, forgetTag, has, rememberTag, renameKept, tagsOf, without, withTag } from './tags';
 import { PlannerScreen } from './screens/Planner';
+import { DayScreen } from './screens/Day';
 import { NotesScreen } from './screens/Notes';
 import { InspireScreen } from './screens/Inspire';
 import { goesAt, isNote } from './note';
@@ -40,7 +41,7 @@ import { AlertSheet } from './screens/AlertSheet';
 import type { DriveStore } from './screens/DriveCard';
 import { DataSheet } from './screens/DataSheet';
 
-const TABS = [['now', 'Now'], ['todo', 'To Do'], ['remind', 'Reminders'], ['notes', 'Notes'], ['tags', 'Tags'], ['report', 'Report'], ['spark', 'Spark']] as const;
+const TABS = [['now', 'Now'], ['day', 'My Day'], ['todo', 'To Do'], ['remind', 'Reminders'], ['notes', 'Notes'], ['tags', 'Tags'], ['report', 'Report'], ['spark', 'Spark']] as const;
 /** Tabs that became part of another. Old links still arrive. */
 const MOVED: Record<string, Tab> = { '#doing': 'now', '#priority': 'now', '#chart': 'tags', '#done': 'report', '#parked': 'now', '#stored': 'now', '#waiting': 'now', '#calendar': 'todo', '#news': 'spark' };
 /** On a phone, the rest sit under More. */
@@ -320,6 +321,7 @@ export function App({ store, name, onLeave, demo, askCalendar, askLook, drive, o
         {(cal.error || (cal.waiting > 0 && !cal.ready())) && <div className="note demo"><span className={cal.error ? 'warn' : ''}>{cal.error || `${cal.waiting} change${cal.waiting > 1 ? 's' : ''} waiting for Google Calendar.`}</span><button className="link" onClick={cal.connect}>{cal.error ? 'Try again' : 'Update'}</button></div>}
         {demo && samples.length > 0 && <div className="note demo"><span>Sample tasks, to try it out.</span><button className="link" onClick={clearSample}>Clear them</button></div>}
         {tab === 'now' && <NowScreen {...p} />}
+        {tab === 'day' && <DayScreen {...p} />}
         {tab === 'todo' && <PlannerScreen {...p} google={google} />}
         {tab === 'remind' && <RemindersScreen {...p} />}
         {tab === 'notes' && <NotesScreen {...p} />}

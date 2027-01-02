@@ -5,7 +5,7 @@ import { Icon } from './Icon';
 import { clock } from './logic';
 import { longDate } from './repeat';
 
-const KIND = { task: 'Task', event: 'Event', repeat: 'Reminder', slots: 'Appointment times', note: 'Note' };
+const KIND = { task: 'Task', event: 'Event', repeat: 'Reminder', slots: 'Appointment times', note: 'Note', day: 'Day sheet' };
 
 /** One deleted item in a log, with the way back. */
 export const GoneRow = ({ i, a }: { i: Item; a: Actions }) => (

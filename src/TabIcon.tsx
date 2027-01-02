@@ -6,6 +6,8 @@ const ART = {
   now: <path d="M13.2 2.5L4.8 13.4h5.4L9.4 21.5l9-11.6h-5.7z" fill="#F7BE3B" stroke="#A86F00" />,
   // A clipboard with things ticked off.
   todo: <><rect x="4" y="4" width="16" height="17.5" rx="2.5" fill="#DDF1E4" stroke="#2C7A4B" /><path d="M9 2.8h6v3H9z" fill="#2C7A4B" stroke="#2C7A4B" /><path d="M7.3 11l1.2 1.2 2-2.2M7.3 16.4l1.2 1.2 2-2.2M13.3 11.4h3.4M13.3 16.8h3.4" stroke="#2C7A4B" /></>,
+  // A page with the sun coming up on it.
+  day: <><rect x="4" y="2.8" width="16" height="18.5" rx="2.5" fill="#DCEBFB" stroke="#2A63A8" /><path d="M7.6 11.6a4.4 4.4 0 018.8 0z" fill="#F9B233" stroke="#A8590A" /><path d="M12 4.6v.9M7.2 15h9.6M7.2 18h6" stroke="#2A63A8" /></>,
   // A flag marks what matters most.
   priority: <><path d="M6.4 4.2c3.6-2 6.2 1.9 11.8-.2l-2.1 4.9 2.1 4.6c-5.6 2.1-8.2-1.8-11.8.2z" fill="#F0644C" stroke="#B2341E" /><path d="M6.4 3v18.5" stroke="#6E3126" strokeWidth="2" /></>,
   remind: <><path d="M5.6 16.8v-5.9a6.4 6.4 0 0112.8 0v5.9l1.7 1.9H3.9z" fill="#FBAE57" stroke="#B85F0B" /><path d="M9.6 19a2.5 2.5 0 004.8 0" fill="#B85F0B" stroke="#B85F0B" /><path d="M12 2.6v1.8" stroke="#B85F0B" strokeWidth="2.2" /></>,
