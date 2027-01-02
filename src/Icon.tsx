@@ -15,6 +15,8 @@ const PATHS = {
   repeat: <path d="M4 9V7.5a2 2 0 012-2h9M12.5 3L15 5.5 12.5 8M15 10v1.5a2 2 0 01-2 2H4M6.5 16L4 13.5 6.5 11" />,
   share: <path d="M9.5 11.5V3M6 6l3.5-3L13 6M4 10v5.5h11V10" />,
   gear: <path d="M3 6.5h7M14 6.5h2.5M3 13h2.5M9.5 13h7M12 4.5a2 2 0 100 4 2 2 0 000-4zM7.5 11a2 2 0 100 4 2 2 0 000-4z" />,
+  print: <path d="M5.5 7V3h8v4M5.5 13H3V7h13v6h-2.5M5.5 11h8v5h-8z" />,
+  notes: <path d="M3.5 3.5h12v8l-4 4h-8zM15.5 11.5h-4v4" />,
   lock: <><rect x="4.5" y="8.5" width="10" height="7.5" rx="1.6" /><path d="M6.8 8.5V6.2a2.7 2.7 0 015.4 0v2.3" /></>,
   search: <><circle cx="8.3" cy="8.3" r="5.3" /><path d="M12.3 12.3L16 16" /></>,
   plus: <path d="M9.5 4v11M4 9.5h11" />,

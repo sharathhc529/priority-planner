@@ -310,3 +310,29 @@ html[data-turn] nav{view-transition-name:nav}::view-transition-group(nav){z-inde
 select.order{width:auto;min-height:36px;padding:0 30px 0 10px;font-size:14px;font-weight:500;background-position:right 9px center}
 .chips [aria-pressed=true] small{color:inherit;opacity:.8}
 @media(max-width:359px){.parked h3 .count{white-space:nowrap}select.order{width:78px;flex:none;padding:0 24px 0 8px;text-overflow:ellipsis}}
+
+/* My Day */
+.daymust{border:2px solid var(--green)}.panel h3 small,.stack h3 small{flex:none;max-width:65%;text-align:right}.daymust .lab{margin:14px 0 7px}.goodlab{margin:16px 0 7px}
+.dayslot{display:flex;align-items:center;gap:2px}.dayslot>.card{flex:1}.dayslot>.mini{margin:0 -8px 0 0}
+.finished{color:var(--mute);background:var(--sand)}.finished .title{display:flex;justify-content:space-between;gap:10px}.finished s{min-width:0}.finished small{margin:0!important;flex:none}.dayhead{align-items:center}.dayhead .link{min-height:36px;margin:-10px 0}.icon-ok,.dayplan .ok .icon{color:var(--green);display:flex}
+.daypick{padding:11px 14px;text-align:left}.daypick b{display:block;font-weight:500}.daypick:hover{border-color:var(--green)}
+.caught{margin-top:10px}.caughtrow{padding:11px 14px 2px}.caughtrow b{font-weight:500}.caughtrow>div{display:flex;flex-wrap:wrap;gap:0 18px}
+.tickline{min-height:50px;padding-block:9px}
+input[type=checkbox]{width:19px;height:19px;min-height:0!important;flex:none;margin:0;padding:0;accent-color:var(--green)}
+.dayplan{padding:2px 14px}.dayplan>*{display:flex;align-items:center;gap:11px;min-height:44px;border-top:1px solid var(--line)}.dayplan>:first-child{border-top:0}.dayplan>div>b{width:96px;flex:none;font:600 13px var(--display)}.dayplan span{flex:1}.dayplan.close .icon{width:19px;color:var(--mute)}.dayplan .ok span{color:var(--mute)}
+.paper{display:none}
+@media(min-width:900px){.bell.show{display:flex}}
+@media print{
+  @page{size:A4;margin:0}
+  body:has(.paper) #root,body:has(.paper) dialog{display:none}
+  body:has(.paper){background:#fff}
+  .paper{display:flex;flex-direction:column;gap:5mm;width:210mm;height:296mm;padding:12mm 13mm;overflow:hidden;color:#000;font-size:11pt;line-height:1.3}
+  .ph1{font:700 30pt/1 var(--display)}.ph2{display:block;font:700 13pt/1.2 var(--display)}
+  .ptop{display:flex;justify-content:space-between;align-items:baseline;gap:8mm}.pmust .ptop span{font-size:10pt}
+  .pmust{border:.8mm solid #000;border-radius:2mm;padding:4mm 4.5mm 5mm}
+  .write{display:flex;align-items:flex-end;gap:3mm;min-height:11mm}.write>span{flex:1;border-bottom:.3mm solid #666;min-height:7mm;display:flex;align-items:flex-end;padding-bottom:.8mm}.write em{font-style:normal;font-weight:600}
+  .box{display:inline-flex;flex:none;align-items:center;justify-content:center;width:5mm;height:5mm;border:.5mm solid #000;border-radius:.8mm;font:700 11pt/1 sans-serif}
+  .p2{display:grid;grid-template-columns:1fr 1fr;gap:7mm}.pfill{flex:1;min-height:0}.pcol{display:flex;flex-direction:column;min-height:0}.prule{padding-bottom:2mm;border-bottom:.5mm solid #000}
+  .prow{flex:1;min-height:0;display:grid;grid-template-columns:27mm 1fr;gap:2mm;border-bottom:.3mm solid #666;padding-top:1.5mm;font-size:10pt;overflow:hidden}.prow.one{grid-template-columns:1fr;align-items:end;padding-bottom:.8mm}
+  .p2 p{display:flex;align-items:center;gap:3mm;margin-top:2.5mm}
+}

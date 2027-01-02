@@ -1,5 +1,6 @@
 import type { FixedEvent, Item, Quad, Repeat, Slots, Task, Note } from './types';
 import { isNote } from './note';
+import { isDay, mendDay } from './day';
 import { needsYou } from './repeat';
 
 /** One flower in the garden, in minutes. */
@@ -101,6 +102,7 @@ export function views(items: Item[], now: number) {
     meetings,
     allEvents,
     notes: live.filter(isNote).sort((a, b) => place(a) - place(b)),
+    days: live.filter(isDay),
     slots: live.filter(isSlots).sort((a, b) => b.createdAt - a.createdAt),
     /** Every stretch of work on any task. */
     blocks: tasks.flatMap((t) => t.blocks),
@@ -166,6 +168,7 @@ export function parseBackup(text: string): Item[] {
     if (typeof i?.id !== 'string' || !i.id || i.id.includes('/') || typeof i.title !== 'string') throw new Error('Not a Now backup');
     const base = { createdAt: 0, updatedAt: 0, deletedAt: null };
     if (i.type === 'note') return { ...base, ...i, text: typeof i.text === 'string' ? i.text : '', kept: Number.isFinite(i.kept) ? i.kept : i.createdAt || 0 } as Note;
+    if (i.type === 'day' && /^\d{4}-\d\d-\d\d$/.test(i.date)) return mendDay(i);
     if (i.type === 'event' && typeof i.at === 'number') return { ...base, ...i } as FixedEvent;
     if (i.type === 'slots' && i.minutes >= 5 && Array.isArray(i.windows) && i.windows.every((w: { from?: unknown; to?: unknown } | null) => Number.isFinite(w?.from) && Number.isFinite(w?.to))) return { ...base, ...i, gap: Math.max(0, Number(i.gap) || 0) } as Slots;
     if (i.type === 'repeat' && Number.isFinite(i.next) && Number.isFinite(i.first) && ['week', 'month', 'quarter', 'half', 'year', 'once'].includes(i.every) && ['date', 'nth', 'last'].includes(i.rule))
